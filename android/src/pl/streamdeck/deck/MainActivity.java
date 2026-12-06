@@ -1,0 +1,103 @@
+package pl.streamdeck.deck;
+
+import android.app.Activity;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.os.Handler;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+/**
+ * Stream deck: pelnoekranowy WebView na http://localhost:8080
+ * (komputer udostepnia port przez kabel: adb reverse tcp:8080 tcp:8080).
+ */
+public class MainActivity extends Activity {
+    private static final String URL = "http://localhost:8080/";
+    private static final String OFFLINE =
+        "<html><body style='margin:0;height:100vh;display:flex;align-items:center;justify-content:center;"
+        + "background:#0b0d12;color:#e5e7eb;font:18px sans-serif;text-align:center;line-height:1.5'>"
+        + "Brak po&#322;&#261;czenia z komputerem.<br>Odpal start.bat i sprawd&#378; kabel.<br>"
+        + "<small style='opacity:.6'>Pr&oacute;buj&#281; ponownie...</small></body></html>";
+
+    private WebView web;
+    private final Handler handler = new Handler();
+    private final Runnable retry = new Runnable() {
+        @Override public void run() { web.loadUrl(URL); }
+    };
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        web = new WebView(this);
+        web.setBackgroundColor(Color.parseColor("#0b0d12"));
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
+                if (req.isForMainFrame()) showOffline();
+            }
+
+            @Override
+            @SuppressWarnings("deprecation")
+            public void onReceivedError(WebView view, int code, String desc, String url) {
+                showOffline();
+            }
+        });
+
+        setContentView(web);
+        web.loadUrl(URL);
+    }
+
+    private void showOffline() {
+        web.loadDataWithBaseURL(null, OFFLINE, "text/html", "utf-8", null);
+        handler.removeCallbacks(retry);
+        handler.postDelayed(retry, 3000);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        hideBars();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideBars();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void hideBars() {
+        getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            | View.SYSTEM_UI_FLAG_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+    }
+
+    @Override
+    public void onBackPressed() {
+        // Wstecz nie zamyka decka przypadkiem; przeladowuje strone.
+        web.loadUrl(URL);
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacks(retry);
+        web.destroy();
+        super.onDestroy();
+    }
+}

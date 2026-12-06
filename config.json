@@ -1,0 +1,216 @@
+{
+  "port": 8080,
+  "columns_landscape": 7,
+  "columns_portrait": 3,
+  "_ikony": "icon: 'app:nazwa' = web/icons/nazwa.png | wbudowane: play_pause prev next vol_down vol_up mute mic headphones desktop lock | albo emoji. group: przyciski z tej samej grupy ida w jeden wysrodkowany rzad",
+  "_wlasne": "action 'url': otwiera url w Brave (private: true = okno prywatne). action 'empty': puste miejsce. Oba ustawiasz z telefonu: przytrzymaj przycisk.",
+  "_state": "state: 'mic' / 'deaf' (serwer pamieta po kliknieciach; przytrzymanie przycisku poprawia wskaznik) albo 'pcmute' (prawdziwy stan z Windowsa). Wlaczony stan = czerwony przycisk z przekresleniem.",
+  "_discord": "Mikrofon = Page Up, Deafen = Page Down (zwykle klawisze). Przypisz je w Discordzie: Ustawienia > Skroty klawiszowe. Dostepna jest tez akcja 'discord' (np. keys ctrl+shift+m): przelacza na chwile na okno Discorda, wciska skrot i wraca.",
+  "_zakoncz": "action endtask: stukniecie zamyka aplikacje na wierzchu, przytrzymanie 5 s zamyka wszystkie otwarte aplikacje (lagodnie, jak X; systemowe i ten serwer sa chronione). Lista zostaw: nazwy exe, ktorych nie zamykac, np. Claude.exe",
+  "zostaw": [],
+  "buttons": [
+    {
+      "group": "media",
+      "label": "Poprzedni",
+      "icon": "prev",
+      "color": "#30d158",
+      "action": "key",
+      "keys": [
+        "prev"
+      ],
+      "repeat": true
+    },
+    {
+      "group": "media",
+      "label": "Play / Pauza",
+      "icon": "play_pause",
+      "color": "#30d158",
+      "action": "key",
+      "keys": [
+        "play_pause"
+      ]
+    },
+    {
+      "group": "media",
+      "label": "Następny",
+      "icon": "next",
+      "color": "#30d158",
+      "action": "key",
+      "keys": [
+        "next"
+      ],
+      "repeat": true
+    },
+    {
+      "group": "media",
+      "label": "Ciszej",
+      "icon": "vol_down",
+      "color": "#0a84ff",
+      "action": "key",
+      "keys": [
+        "vol_down"
+      ],
+      "repeat": true
+    },
+    {
+      "group": "media",
+      "label": "Głośniej",
+      "icon": "vol_up",
+      "color": "#0a84ff",
+      "action": "key",
+      "keys": [
+        "vol_up"
+      ],
+      "repeat": true
+    },
+    {
+      "group": "media",
+      "label": "Wycisz PC",
+      "icon": "mute",
+      "color": "#ff453a",
+      "action": "key",
+      "keys": [
+        "mute"
+      ],
+      "state": "pcmute"
+    },
+    {
+      "group": "akcje",
+      "label": "Mikrofon",
+      "icon": "mic",
+      "color": "#5865f2",
+      "action": "key",
+      "keys": [
+        "pageup"
+      ],
+      "state": "mic"
+    },
+    {
+      "group": "akcje",
+      "label": "Deafen",
+      "icon": "headphones",
+      "color": "#5865f2",
+      "action": "key",
+      "keys": [
+        "pagedown"
+      ],
+      "state": "deaf"
+    },
+    {
+      "group": "akcje",
+      "label": "Pulpit",
+      "icon": "desktop",
+      "color": "#64d2ff",
+      "action": "key",
+      "keys": [
+        "win",
+        "d"
+      ]
+    },
+    {
+      "group": "akcje",
+      "label": "Zakończ",
+      "icon": "endtask",
+      "color": "#ff453a",
+      "action": "endtask",
+      "double": true
+    },
+    {
+      "group": "wlasne",
+      "label": "Youtube",
+      "icon": "fav:d7e222c8d7ba.png",
+      "color": "#fb542b",
+      "action": "url",
+      "url": "https://Youtube.com",
+      "private": false
+    },
+    {
+      "group": "wlasne",
+      "label": "Pusty",
+      "icon": "plus",
+      "color": "#64748b",
+      "action": "empty"
+    },
+    {
+      "group": "wlasne",
+      "label": "Pusty",
+      "icon": "plus",
+      "color": "#64748b",
+      "action": "empty"
+    },
+    {
+      "group": "apki",
+      "label": "Spotify",
+      "icon": "app:spotify",
+      "color": "#1db954",
+      "action": "open",
+      "target": "spotify:"
+    },
+    {
+      "group": "apki",
+      "label": "Discord",
+      "icon": "app:discord",
+      "color": "#5865f2",
+      "action": "open",
+      "target": "discord:"
+    },
+    {
+      "group": "apki",
+      "label": "Steam",
+      "icon": "app:steam",
+      "color": "#66c0f4",
+      "action": "open",
+      "target": "steam://open/main"
+    },
+    {
+      "group": "apki",
+      "label": "Brave",
+      "icon": "app:brave",
+      "color": "#fb542b",
+      "action": "open",
+      "target": "brave",
+      "target_mac": "Brave Browser"
+    },
+    {
+      "group": "apki",
+      "label": "Claude",
+      "icon": "app:claude",
+      "color": "#d97757",
+      "action": "open",
+      "target": "shell:AppsFolder\\Claude_pzs8sxrjxfjjc!Claude",
+      "target_mac": "Claude"
+    },
+    {
+      "group": "apki",
+      "label": "VS Code",
+      "icon": "app:vscode",
+      "color": "#0a84ff",
+      "action": "open",
+      "target": "shell:AppsFolder\\Microsoft.VisualStudioCode",
+      "target_mac": "Visual Studio Code"
+    },
+    {
+      "group": "apki",
+      "label": "Claude + Code",
+      "icon": [
+        "app:claude",
+        "app:vscode"
+      ],
+      "color": "#d97757",
+      "action": "open",
+      "target": [
+        "shell:AppsFolder\\Claude_pzs8sxrjxfjjc!Claude",
+        "shell:AppsFolder\\Microsoft.VisualStudioCode"
+      ],
+      "target_mac": [
+        "Claude",
+        "Visual Studio Code"
+      ]
+    }
+  ],
+  "_double": "double: true = przycisk dziala dopiero po dwoch szybkich stuknieciach (pierwsze tylko uzbraja)",
+  "flash": true,
+  "flash_unmute": true,
+  "_opcje": "flash: bialy blysk po kliknieciu; flash_unmute: blysk przy odciszaniu (mikrofon/deafen/PC); repeat: przytrzymanie przycisku powtarza go (glosnosc, utwory). Najlatwiej zmieniac w oknie 'Deck - ustawienia'.",
+  "_mac": "macOS: przycisk 'open' bierze target_mac (nazwa aplikacji z folderu Aplikacje), a jak go nie ma - target. Adresy typu spotify: / discord: / steam:// dzialaja na obu systemach."
+}

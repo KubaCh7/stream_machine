@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deck – ustawienia</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+  (function () {
+    var t = localStorage.getItem('ust-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = t;
+    document.documentElement.dataset.skin = localStorage.getItem('ust-skin') === 'hardware' ? 'hardware' : 'ledger';
+  })();
+</script>
+<style>
+  /*
+    Ustawienia decka. Ten sam styl co deck na telefonie (Achromatic ledger, seed 875501477, Manrope,
+    ikony Phosphor duotone). Rama bez koloru; jedyny kolor (#1d5fbf) oznacza wybrany przycisk
+    i miejsce, w ktore wpadnie przeciagany przycisk.
+  */
+  @font-face { font-family: "Manrope"; font-weight: 200 800; font-display: swap;
+    src: url("/fonts/manrope-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Manrope"; font-weight: 200 800; font-display: swap;
+    src: url("/fonts/manrope-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+  :root {
+    --ground: #eef0f3; --surface: #ffffff; --raised: #f2f4f7; --active: #e6e9ee;
+    --border: #e1e4e9; --control: #cdd2da; --text: #0a0a0a; --muted: #5f6672;
+    --primary: #141414; --on-primary: #ffffff; --hue: #1d5fbf; --hue-soft: #e3ecf9;
+    --negative: #c4242a; --negative-soft: #fdeceb;
+    --key-bg: #ffffff; --key-line: #e1e4e9; --key-top: #e1e4e9; --key-bottom: #d3d7de; --key-down: #e9ecf0;
+    --radius-card: 24px; --radius-key: 18px; --radius-control: 14px;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --kw: 112px; --kh: 92px;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --ground: #09090b; --surface: #121215; --raised: #1b1b1f; --active: #26262b;
+    --border: #232327; --control: #3a3a40; --text: #f2f3f5; --muted: #a1a1aa;
+    --primary: #f2f3f5; --on-primary: #0b0c0e; --hue: #6f9fe6; --hue-soft: #172235;
+    --negative: #ff6b6b; --negative-soft: #2a1214;
+    --key-bg: #17171b; --key-line: #222226; --key-top: #2c2c30; --key-bottom: #1c1c1f; --key-down: #222227;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--ground); color: var(--text); font: 400 14px/1.45 "Manrope", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; overflow: hidden; }
+  button, input, select { font: inherit; color: inherit; }
+  svg { display: block; }
+  [hidden] { display: none !important; }
+
+  /* ---------- Uklad: rzad tytulu nad dwiema kolumnami (plansza | edycja) ----------
+     Siatka: 24px marginesu, plansza = 1fr, edycja = 372px, odstep 24px. */
+  .app { height: 100%; display: grid; grid-template-rows: auto 1fr; }
+  .top { display: flex; align-items: center; gap: 14px; padding: 20px 24px 16px; }
+  .mark { width: 36px; height: 36px; border-radius: 10px; flex: none; }
+  .ttl h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+  .ttl p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .ttl p.bad { color: var(--negative); }
+  .top .sp { flex: 1; }
+  .tools { display: flex; align-items: center; gap: 8px; }
+
+  .btn { height: 36px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer; background: var(--surface);
+    border: 1px solid var(--border); display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13.5px;
+    transition: transform 140ms var(--ease-out), background-color 160ms ease, opacity 160ms ease; white-space: nowrap; }
+  .btn svg { width: 16px; height: 16px; flex: none; }
+  .btn:hover { background: var(--raised); }
+  .btn:active { transform: scale(0.96); }
+  .btn:disabled { opacity: .45; cursor: default; transform: none; }
+  .btn.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+  .btn.primary:hover { opacity: .9; }
+  .btn.round { width: 36px; padding: 0; justify-content: center; }
+  .btn.ghost { background: transparent; border-color: transparent; }
+  .btn.ghost:hover { background: var(--active); }
+  .btn.danger { background: transparent; border-color: transparent; color: var(--negative); padding: 0 10px; }
+  .btn.danger:hover { background: var(--negative-soft); }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+  .work { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 24px; padding: 0 24px 24px; }
+
+  /* ---------- Plansza: grupy jak na telefonie ---------- */
+  .board { min-height: 0; overflow-y: auto; padding: 4px 4px 24px; margin: -4px; display: flex; flex-direction: column; gap: 22px; }
+  .group header { display: flex; align-items: center; gap: 8px; height: 30px; margin-bottom: 8px; }
+  .group h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .group .count { font-size: 12px; color: var(--muted); opacity: .7; }
+  .group header .sp { flex: 1; }
+  .group header .btn { height: 28px; width: 28px; }
+  .group header .btn svg { width: 14px; height: 14px; }
+  .keys { position: relative; display: flex; flex-wrap: wrap; gap: 10px; min-height: var(--kh); border-radius: 20px; }
+  .keys.empty-drop { outline: 1.5px dashed var(--control); outline-offset: 4px; }
+  .marker { position: absolute; width: 3px; border-radius: 2px; background: var(--hue); pointer-events: none; display: none; }
+
+  .key { position: relative; width: var(--kw); height: var(--kh); flex: none; padding: 8px 6px; margin: 0;
+    border-radius: var(--radius-key); background: var(--key-bg); border: 1px solid var(--key-line);
+    border-top-color: var(--key-top); border-bottom-color: var(--key-bottom); color: var(--text); cursor: grab;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    transition: transform 160ms var(--ease-out), background-color 200ms ease, opacity 160ms ease; }
+  .key:hover { background: var(--key-down); }
+  .key:active { cursor: grabbing; }
+  .key.dragging { opacity: .35; }
+  .key.sel { box-shadow: 0 0 0 2px var(--hue); } /* taste-skill-ignore: obrys wybranego przycisku, nie cien */
+  .key .lbl { font-size: 13px; font-weight: 600; letter-spacing: -0.015em; color: var(--muted); max-width: 100%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .key.empty { background: transparent; border: 1.5px dashed var(--control); color: var(--muted); }
+  .ico { width: 30px; height: 30px; flex: none; display: grid; place-items: center; position: relative; font-size: 22px; line-height: 1; }
+  .ico svg { width: 100%; height: 100%; }
+  .ico img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .ico.app { width: 32px; height: 32px; }
+  .ico.fav img { border-radius: 22%; }
+  .ico.pair img { position: absolute; width: 74%; height: 74%; }
+  .ico.pair img:first-child { left: 0; top: 0; }
+  .ico.pair img:last-child { right: 0; bottom: 0; }
+
+  /* Podglad w stylu Hardware (kolor przycisku widac tylko tu i na telefonie w tym stylu) */
+  :root[data-skin="hardware"] { --hw-edge: #9aa1ab; --hw-app1: #ffffff; --hw-app2: #e9ecf0; --hw-app-ink: #111318; }
+  :root[data-skin="hardware"][data-theme="dark"] { --hw-edge: #050506; --hw-app1: #24262c; --hw-app2: #121317; --hw-app-ink: #ffffff; }
+  [data-skin="hardware"] .key { --k1: var(--k1l); --k2: var(--k2l); }
+  [data-skin="hardware"][data-theme="dark"] .key { --k1: var(--k1d); --k2: var(--k2d); }
+  [data-skin="hardware"] .key { color: #fff; border: 0; border-radius: 14px; background: linear-gradient(160deg, var(--k1), var(--k2)); /* taste-skill-ignore: styl Hardware wybrany przez uzytkownika */
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -3px 0 rgba(0,0,0,.3), 0 3px 0 var(--hw-edge), 0 6px 12px rgba(0,0,0,.22); } /* taste-skill-ignore: wypukly klawisz to idea stylu Hardware */
+  [data-skin="hardware"] .key .lbl { color: rgba(255,255,255,.9); font-weight: 700; }
+  [data-skin="hardware"] .key.appkey { background: linear-gradient(160deg, var(--hw-app1), var(--hw-app2)); color: var(--hw-app-ink); } /* taste-skill-ignore: styl Hardware wybrany przez uzytkownika */
+  [data-skin="hardware"] .key.appkey .lbl { color: var(--hw-app-ink); opacity: .85; }
+  [data-skin="hardware"] .key.empty { background: transparent; box-shadow: none; border: 1.5px dashed var(--control); color: var(--muted); }
+  [data-skin="hardware"] .key.empty .lbl { color: var(--muted); }
+  [data-skin="hardware"] .key.sel { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--hue), 0 3px 0 var(--hw-edge); } /* taste-skill-ignore: obrys wybranego przycisku */
+
+  /* ---------- Edycja wybranego przycisku ---------- */
+  .side { min-height: 0; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
+    padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+  .side h2 { margin: 0; font-size: 16px; font-weight: 700; }
+  .hero { display: flex; gap: 16px; align-items: center; }
+  .hero .key { cursor: default; flex: none; }
+  .hero .key:hover { background: var(--key-bg); }
+  .hero .what { min-width: 0; }
+  .hero .what p { margin: 4px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field > span, .field > label { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .inp { height: 40px; border: 1px solid var(--control); border-radius: 12px; padding: 0 12px; background: var(--surface);
+    font-size: 14px; font-weight: 500; outline: none; min-width: 0; width: 100%; }
+  .inp:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+  select.inp { padding: 0 10px; cursor: pointer; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .chk { display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
+  .chk input { width: 18px; height: 18px; accent-color: var(--primary); margin: 0; }
+
+  /* Przelacznik (wl./wyl.): wlaczony = prawie czarny, nie kolor */
+  .switch { display: flex; align-items: flex-start; gap: 14px; cursor: pointer; }
+  .switch .txt { flex: 1; min-width: 0; }
+  .switch b { display: block; font-weight: 600; font-size: 14px; }
+  .switch small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .switch input { appearance: none; -webkit-appearance: none; flex: none; width: 34px; height: 20px; margin: 1px 0 0; border-radius: 999px;
+    background: var(--control); position: relative; cursor: pointer; transition: background-color 160ms ease; }
+  .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+    transition: transform 180ms var(--ease-out); }
+  .switch input:checked { background: var(--primary); }
+  :root[data-theme="dark"] .switch input::after { background: #0b0c0e; }
+  :root[data-theme="dark"] .switch input:not(:checked)::after { background: #f2f3f5; }
+  .switch input:checked::after { transform: translateX(14px); }
+  .opts { display: flex; flex-direction: column; gap: 16px; padding: 16px; background: var(--raised); border-radius: 18px; }
+  .tabs { display: flex; gap: 4px; background: var(--raised); border-radius: 12px; padding: 3px; }
+  .tabs button { flex: 1; height: 30px; border: 0; border-radius: 9px; background: transparent; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+  .tile { height: 46px; border: 1px solid var(--border); border-radius: 12px; background: var(--key-bg); cursor: pointer; display: grid; place-items: center; padding: 0; }
+  .tile:hover { background: var(--raised); }
+  .tile[aria-pressed="true"] { border-color: var(--hue); box-shadow: inset 0 0 0 1px var(--hue); background: var(--hue-soft); } /* taste-skill-ignore: obrys wybranej ikony */
+  .tile .ico { width: 24px; height: 24px; font-size: 19px; }
+  .note { margin: 0; color: var(--muted); font-size: 13px; }
+  .drop { height: 72px; border: 1.5px dashed var(--control); border-radius: 14px; display: grid; place-items: center; color: var(--muted);
+    font-weight: 600; font-size: 13px; cursor: pointer; text-align: center; padding: 0 12px; }
+  .drop:hover, .drop.over { background: var(--raised); color: var(--text); }
+
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .sw { width: 28px; height: 28px; border-radius: 50%; border: 0; cursor: pointer; padding: 0; }
+  .sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); } /* taste-skill-ignore: obrys wybranego koloru */
+  .sw.custom { position: relative; overflow: hidden; background: var(--raised); display: grid; place-items: center; color: var(--muted); }
+  .sw.custom svg { width: 14px; height: 14px; }
+  .sw.custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
+
+  .foot { margin-top: auto; display: flex; align-items: center; gap: 8px; padding-top: 4px; }
+  .foot .sp { flex: 1; }
+  .blank { margin-top: 6px; display: flex; flex-direction: column; gap: 10px; }
+  .blank p { margin: 0; color: var(--muted); }
+  .blank .keys-demo { display: flex; gap: 10px; }
+
+  /* Okienko: nowa strona */
+  dialog { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); padding: 22px; width: 420px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.18); } /* taste-skill-ignore: okienko unosi sie nad oknem */
+  dialog::backdrop { background: rgba(10,10,12,.35); }
+  dialog form { display: flex; flex-direction: column; gap: 16px; }
+  dialog h2 { margin: 0; font-size: 18px; }
+  .err { margin: 0; min-height: 18px; color: var(--negative); font-size: 13px; }
+
+  #toast { position: fixed; left: 50%; bottom: 20px; z-index: 20; max-width: 520px; padding: 11px 16px; border-radius: 14px;
+    background: var(--primary); color: var(--on-primary); font-size: 13px; font-weight: 500; transform: translate(-50%, 10px); opacity: 0;
+    pointer-events: none; transition: opacity 180ms ease, transform 180ms var(--ease-out); }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+    .app { height: auto; }
+    .work { grid-template-columns: 1fr; }
+    .board { overflow: visible; }
+    .top { flex-wrap: wrap; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <img class="mark" src="/icons/icon-192.png" alt="">
+    <div class="ttl">
+      <h1>Ustawienia decka</h1>
+      <p id="status" role="status">Wczytuję przyciski…</p>
+    </div>
+    <span class="sp"></span>
+    <div class="tools">
+      <button class="btn ghost" id="undo" type="button" disabled></button>
+      <button class="btn round ghost" id="skin" type="button"></button>
+      <button class="btn round ghost" id="theme" type="button"></button>
+      <button class="btn primary" id="addPage" type="button"></button>
+    </div>
+  </div>
+  <div class="work">
+    <main class="board" id="board" aria-label="Przyciski decka"></main>
+    <aside class="side" id="side" aria-label="Wybrany przycisk"></aside>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <form id="dlgForm" method="dialog" autocomplete="off">
+    <h2>Nowa strona</h2>
+    <div class="field"><label for="dUrl">Adres strony</label><input class="inp" id="dUrl" type="text" inputmode="url" spellcheck="false" placeholder="np. youtube.com" required></div>
+    <div class="field"><label for="dLabel">Nazwa na przycisku</label><input class="inp" id="dLabel" type="text" maxlength="24" placeholder="np. YouTube (puste = z adresu)"></div>
+    <label class="chk"><input id="dPriv" type="checkbox" checked> Otwieraj w oknie prywatnym Brave</label>
+    <p class="err" id="dErr"></p>
+    <div class="row"><span style="flex:1"></span>
+      <button class="btn" type="button" id="dCancel">Anuluj</button>
+      <button class="btn primary" type="submit" id="dOk">Dodaj stronę</button>
+    </div>
+  </form>
+</dialog>
+<input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon,image/gif" hidden>
+<div id="toast" role="status"></div>
+
+<script>
+// ---------- Ikony okna (Phosphor duotone, MIT; plus wlasne proste linie) ----------
+const SUN = '<path d="M184,128a56,56,0,1,1-56-56A56,56,0,0,1,184,128Z" opacity="0.2"/><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/>';
+const MOON = '<path d="M227.89,147.89A96,96,0,1,1,108.11,28.11,96.09,96.09,0,0,0,227.89,147.89Z" opacity="0.2"/><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/>';
+const SQUARES = '<path d="M112,56v48a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8h48A8,8,0,0,1,112,56Zm88-8H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V56A8,8,0,0,0,200,48Zm-96,96H56a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,104,144Zm96,0H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,200,144Z" opacity="0.2"/><path d="M200,136H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48ZM104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Z"/>';
+const KEYBOARD = '<path d="M232,64V192a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H224A8,8,0,0,1,232,64Z" opacity="0.2"/><path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,144H32V64H224V192Zm-16-64a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,128Zm0-32a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,96ZM72,160a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16h8A8,8,0,0,1,72,160Zm96,0a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,160Zm40,0a8,8,0,0,1-8,8h-8a8,8,0,0,1,0-16h8A8,8,0,0,1,208,160Z"/>';
+const line = d => `<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const UI = {
+  plus: line('<path d="M128 48v160M48 128h160"/>'),
+  undo: line('<path d="M80 96H168a48 48 0 0 1 0 96H96"/><path d="M112 64 80 96l32 32"/>'),
+  up: line('<path d="M128 208V56M72 112l56-56 56 56"/>'),
+  down: line('<path d="M128 48v152M72 144l56 56 56-56"/>'),
+  left: line('<path d="M208 128H56M112 72l-56 56 56 56"/>'),
+  right: line('<path d="M48 128h152M144 72l56 56-56 56"/>'),
+  trash: line('<path d="M44 64h168M104 64V40h48v24M64 64l12 152h104l12-152"/>'),
+  pick: line('<path d="M52 204 160 96M140 76l40 40M176 40a28 28 0 0 1 40 40l-24 24-40-40Z"/>'),
+};
+const fill = d => `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${d}</svg>`;
+
+const TITLES = { media: 'Muzyka i dźwięk', akcje: 'Skróty', wlasne: 'Własne', apki: 'Aplikacje' };
+const COLORS = ['#30d158', '#1db954', '#0a84ff', '#64d2ff', '#66c0f4', '#5865f2', '#ff453a', '#fb542b', '#d97757', '#64748b'];
+const KEYNAMES = { prev: 'Poprzedni utwór', next: 'Następny utwór', play_pause: 'Play / Pauza', vol_up: 'Głośniej', vol_down: 'Ciszej',
+  mute: 'Wycisz', pageup: 'Page Up', pagedown: 'Page Down', win: 'Win', ctrl: 'Ctrl', shift: 'Shift', alt: 'Alt' };
+let GLYPHS = {}, APPS = [], FAVS = [], OPTIONS = { flash: true, flash_unmute: true };
+
+// ---------- Motyw i styl podgladu ----------
+const root = document.documentElement;
+const themeBtn = document.getElementById('theme'), skinBtn = document.getElementById('skin');
+function applyTheme(t) { root.dataset.theme = t; themeBtn.innerHTML = fill(t === 'dark' ? SUN : MOON);
+  themeBtn.setAttribute('aria-label', t === 'dark' ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'); themeBtn.title = themeBtn.getAttribute('aria-label'); }
+function applySkin(s) { root.dataset.skin = s; skinBtn.innerHTML = fill(s === 'hardware' ? SQUARES : KEYBOARD);
+  skinBtn.setAttribute('aria-label', s === 'hardware' ? 'Podgląd: Hardware (zmień na Ledger Pro)' : 'Podgląd: Ledger Pro (zmień na Hardware)'); skinBtn.title = skinBtn.getAttribute('aria-label'); }
+applyTheme(root.dataset.theme); applySkin(root.dataset.skin);
+themeBtn.onclick = () => { const t = root.dataset.theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('ust-theme', t); applyTheme(t); };
+skinBtn.onclick = () => { const s = root.dataset.skin === 'hardware' ? 'ledger' : 'hardware'; localStorage.setItem('ust-skin', s); applySkin(s); };
+document.getElementById('undo').innerHTML = UI.undo + '<span>Cofnij</span>';
+document.getElementById('addPage').innerHTML = UI.plus + '<span>Dodaj stronę</span>';
+
+function hexRgb(h) { h = String(h || '#64748b').replace('#', ''); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function mix(a, b, t) { const A = hexRgb(a), B = hexRgb(b); return `rgb(${A.map((v, i) => Math.round(v * t + B[i] * (1 - t))).join(',')})`; }
+
+// ---------- Ikony przyciskow: to samo co na telefonie ----------
+function img(src) { const el = document.createElement('img'); el.src = src; el.alt = ''; el.draggable = false; return el; }
+function renderIcon(icon) {
+  const box = document.createElement('span');
+  if (Array.isArray(icon) && icon.length > 1) { box.className = 'ico app pair'; icon.slice(0, 2).forEach(i => box.appendChild(img('/icons/' + encodeURIComponent(String(i).slice(4)) + '.png'))); return box; }
+  if (Array.isArray(icon)) icon = icon[0];
+  icon = String(icon || '');
+  if (icon.startsWith('app:')) { box.className = 'ico app'; box.appendChild(img('/icons/' + encodeURIComponent(icon.slice(4)) + '.png')); }
+  else if (icon.startsWith('fav:')) { box.className = 'ico app fav'; const el = img('/favicons/' + encodeURIComponent(icon.slice(4)));
+    el.onerror = () => { box.className = 'ico'; box.innerHTML = fill(GLYPHS.globe || ''); }; box.appendChild(el); }
+  else if (GLYPHS[icon]) { box.className = 'ico'; box.innerHTML = fill(GLYPHS[icon]); }
+  else { box.className = 'ico'; box.textContent = icon; }
+  return box;
+}
+function keyEl(b) {
+  const el = document.createElement('div');
+  el.className = 'key' + (b.action === 'empty' ? ' empty' : '');
+  const ic = Array.isArray(b.icon) ? 'app:' : String(b.icon || '');
+  if (ic.startsWith('app:') || ic.startsWith('fav:')) el.classList.add('appkey');
+  const c = b.color || '#64748b';
+  el.style.setProperty('--k1d', mix(c, '#0b0c0f', 0.55)); el.style.setProperty('--k2d', mix(c, '#07080a', 0.22));
+  el.style.setProperty('--k1l', mix(c, '#ffffff', 0.92)); el.style.setProperty('--k2l', mix(c, '#000000', 0.78));
+  el.appendChild(renderIcon(b.icon));
+  const l = document.createElement('span'); l.className = 'lbl'; l.textContent = b.label; el.appendChild(l);
+  return el;
+}
+
+// ---------- Stan: grupy -> przyciski. ref = numer przycisku w config.json (nowe: null) ----------
+let groups = [], version = null, selected = null;
+const board = document.getElementById('board'), side = document.getElementById('side');
+function fromButtons(buttons) {
+  const g = [];
+  buttons.forEach((b, i) => {
+    const it = { ...b, ref: i };
+    const last = g[g.length - 1];
+    if (last && last.name === (b.group || '')) last.items.push(it); else g.push({ name: b.group || '', items: [it] });
+  });
+  return g;
+}
+const flat = () => groups.flatMap(g => g.items.map(it => (it.group = g.name, it)));
+const findItem = it => { for (const g of groups) { const i = g.items.indexOf(it); if (i >= 0) return [g, i]; } return [null, -1]; };
+
+// Cofnij: program ustawien pamieta poprzednie wersje przyciskow (razem z ich akcjami) i przywraca ostatnia
+function remember() { document.getElementById('undo').disabled = false; }
+function setUndo(n) { document.getElementById('undo').disabled = !n; }
+let undoing = false;
+async function undo() {
+  if (undoing) return; undoing = true;
+  try {
+    if (saveTimer || saving || again) { await save(); while (saving) await new Promise(r => setTimeout(r, 50)); }
+    const { ok, status, d } = await api('/api/undo', { version });
+    if (!ok && status !== 409) { setUndo(0); return showToast(d.error || 'Nie udało się cofnąć'); }
+    await load(true);
+    if (status === 409) showToast(d.error);
+    else setStatus('Cofnięto. Telefon wczyta zmiany sam.');
+  } finally { undoing = false; }
+}
+document.getElementById('undo').onclick = undo;
+addEventListener('keydown', e => {
+  const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); undo(); }
+  if (selected && (e.ctrlKey || e.metaKey) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !typing) { e.preventDefault(); move(selected, e.key === 'ArrowLeft' ? -1 : 1); }
+});
+
+// ---------- Zapis: kazda zmiana od razu (telefon wczyta sam) ----------
+const statusEl = document.getElementById('status');
+let saving = false, again = false, saveTimer = null;
+function setStatus(text, bad) { statusEl.textContent = text; statusEl.classList.toggle('bad', !!bad); }
+function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 450); setStatus('Zapisuję…'); }
+async function api(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Deck': '1' }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, d };
+}
+async function save() {
+  clearTimeout(saveTimer);
+  if (saving) { again = true; return; }
+  saving = true; again = false; setStatus('Zapisuję…');
+  const snap = flat();
+  const items = snap.map(it => ({ ref: it.ref, label: it.label, icon: it.icon, color: it.color, group: it.group, url: it.url || '',
+    private: it.private !== false, repeat: !!it.repeat }));
+  try {
+    const { ok, status, d } = await api('/api/buttons', { version, items });
+    if (status === 409) { showToast(d.error); await load(true); return; }
+    if (!ok) { setStatus(d.error || 'Nie udało się zapisać', true); return; }
+    version = d.version; setUndo(d.undo);
+    snap.forEach((it, i) => { it.ref = i; if (d.buttons[i]) { it.action = d.buttons[i].action; it.url = d.buttons[i].url; } });
+    const t = new Date();
+    setStatus(`Zapisano o ${t.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}. Telefon wczyta zmiany sam.`);
+    if (selected) renderSideHero();
+  } catch (e) { setStatus('Brak połączenia z programem ustawień. Zamknij okno i otwórz je ponownie.', true); }
+  finally { saving = false; if (again) save(); }
+}
+async function load(keepSel) {
+  const selIdx = keepSel && selected ? flat().indexOf(selected) : -1;
+  const d = await (await fetch('/api/config', { cache: 'no-store' })).json();
+  GLYPHS = d.glyphs; APPS = d.apps; FAVS = d.favs; version = d.version; OPTIONS = d.options || OPTIONS;
+  groups = fromButtons(d.buttons);
+  selected = selIdx >= 0 ? flat()[selIdx] || null : null;
+  setUndo(d.undo);
+  renderBoard(); renderSide();
+  setStatus('Zmiany zapisują się same. Telefon wczyta je sam.');
+}
+
+// ---------- Plansza ----------
+const marker = document.createElement('div'); marker.className = 'marker';
+let drag = null;
+function renderBoard() {
+  board.innerHTML = '';
+  groups.forEach((g, gi) => {
+    const sec = document.createElement('section'); sec.className = 'group';
+    const h = document.createElement('header');
+    h.innerHTML = `<h2></h2><span class="count"></span><span class="sp"></span>`;
+    h.querySelector('h2').textContent = TITLES[g.name] || g.name;
+    h.querySelector('.count').textContent = g.items.length;
+    [['up', 'Przesuń grupę wyżej', -1], ['down', 'Przesuń grupę niżej', 1]].forEach(([ic, label, dir]) => {
+      const b = document.createElement('button'); b.className = 'btn round ghost'; b.type = 'button'; b.innerHTML = UI[ic];
+      b.setAttribute('aria-label', label + ': ' + (TITLES[g.name] || g.name)); b.title = label;
+      b.disabled = gi + dir < 0 || gi + dir >= groups.length;
+      b.onclick = () => { remember(); const [x] = groups.splice(gi, 1); groups.splice(gi + dir, 0, x); renderBoard(); save(); };
+      h.appendChild(b);
+    });
+    const keys = document.createElement('div'); keys.className = 'keys' + (g.items.length ? '' : ' empty-drop');
+    g.items.forEach(it => {
+      const el = keyEl(it);
+      el.tabIndex = 0; el.draggable = true; el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', it.label + (it === selected ? ' (wybrany)' : ''));
+      if (it === selected) el.classList.add('sel');
+      el.onclick = () => select(it);
+      el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(it); } };
+      el.ondragstart = e => { drag = it; el.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.label); };
+      el.ondragend = () => { drag = null; el.classList.remove('dragging'); marker.style.display = 'none'; };
+      keys.appendChild(el);
+    });
+    keys.ondragover = e => { if (!drag) return; e.preventDefault(); showMarker(keys, e); };
+    keys.ondragleave = e => { if (!keys.contains(e.relatedTarget)) marker.style.display = 'none'; };
+    keys.ondrop = e => { e.preventDefault(); if (!drag) return; const at = dropIndex(keys, e); dropInto(g, at); };
+    sec.appendChild(h); sec.appendChild(keys); board.appendChild(sec);
+  });
+}
+// Miejsce upuszczenia: przed pierwszym przyciskiem, ktory jest "za" kursorem w kolejnosci czytania
+function dropIndex(keys, e) {
+  const els = [...keys.querySelectorAll('.key')];
+  for (let i = 0; i < els.length; i++) {
+    const r = els[i].getBoundingClientRect();
+    if (e.clientY < r.top - 5) return i;
+    if (e.clientY <= r.bottom + 5 && e.clientX < r.left + r.width / 2) return i;
+  }
+  return els.length;
+}
+function showMarker(keys, e) {
+  const els = [...keys.querySelectorAll('.key')], i = dropIndex(keys, e);
+  if (marker.parentNode !== keys) keys.appendChild(marker);
+  const kr = keys.getBoundingClientRect();
+  let x, y, h;
+  if (!els.length) { x = 0; y = 0; h = kr.height; }
+  else {
+    const ref = els[Math.min(i, els.length - 1)].getBoundingClientRect();
+    x = (i < els.length ? ref.left - 6.5 : ref.right + 3.5) - kr.left; y = ref.top - kr.top; h = ref.height;
+  }
+  Object.assign(marker.style, { display: 'block', left: x + 'px', top: y + 'px', height: h + 'px' });
+}
+function dropInto(g, at) {
+  const [from, fi] = findItem(drag);
+  if (!from) return;
+  if (from === g && (at === fi || at === fi + 1)) { marker.style.display = 'none'; return; }
+  remember();
+  from.items.splice(fi, 1);
+  if (from === g && at > fi) at--;
+  g.items.splice(at, 0, drag);
+  marker.style.display = 'none';
+  const moved = drag; drag = null;
+  select(moved); save();
+}
+function move(it, dir) {
+  const [g, i] = findItem(it); if (!g) return;
+  const gi = groups.indexOf(g);
+  if (i + dir >= 0 && i + dir < g.items.length) { g.items.splice(i, 1); g.items.splice(i + dir, 0, it); }
+  else if (groups[gi + dir]) { g.items.splice(i, 1); const t = groups[gi + dir]; dir < 0 ? t.items.push(it) : t.items.unshift(it); }
+  else return;
+  renderBoard(); renderSide(); save();
+  const el = board.querySelector('.key.sel'); if (el) el.focus();
+}
+function select(it) { selected = it; renderBoard(); renderSide(); }
+
+// ---------- Edycja wybranego przycisku ----------
+function describe(b) {
+  if (b.action === 'empty') return 'Puste miejsce. Wpisz adres strony, a stanie się przyciskiem.';
+  if (b.action === 'url') return 'Otwiera ' + (b.url || 'stronę') + (b.private !== false ? ' w oknie prywatnym Brave' : ' w Brave');
+  if (b.action === 'key') return 'Wciska ' + (b.keys || []).map(k => KEYNAMES[k] || k.toUpperCase()).join(' + ');
+  if (b.action === 'discord') return 'Skrót w Discordzie: ' + (b.keys || []).join(' + ');
+  if (b.action === 'endtask') return 'Dwa szybkie stuknięcia zamykają aplikację na wierzchu, 5 s przytrzymania zamyka wszystkie';
+  if (b.action === 'open') { const t = Array.isArray(b.target) ? b.target : [b.target];
+    return 'Otwiera ' + t.map(x => String(x).replace(/^shell:AppsFolder\\/, '').replace(/![^!]*$/, '').replace(/_[a-z0-9]{13}$/, '').replace(/:.*$/, '').replace(/^Microsoft\./, '')).join(' i '); }
+  if (b.action === 'cmd') return 'Uruchamia komendę';
+  return '';
+}
+let iconTab = null;
+function renderSideHero() {
+  const hero = side.querySelector('.hero'); if (!hero || !selected) return;
+  hero.replaceChild(keyEl(selected), hero.firstChild);
+  hero.querySelector('.what p').textContent = describe(selected);
+  const k = board.querySelector('.key.sel');
+  if (k) { const n = keyEl(selected); n.className = k.className; n.tabIndex = 0; n.draggable = true; n.setAttribute('role', 'button');
+    k.replaceChildren(...n.childNodes); k.style.cssText = n.style.cssText; }
+}
+function change(fn, coalesce) { remember(coalesce); fn(selected); renderSideHero(); coalesce ? saveSoon() : save(); }
+
+function renderSide() {
+  side.innerHTML = '';
+  if (!selected) {
+    const h = document.createElement('h2'); h.textContent = 'Cały deck';
+    side.append(h, optionsPanel());
+    const blank = document.createElement('div'); blank.className = 'blank';
+    blank.innerHTML = `<h2>Wybierz przycisk</h2>
+      <p>Kliknij przycisk po lewej, żeby zmienić jego nazwę, ikonę albo kolor.</p>
+      <p>Przeciągnij przycisk, żeby przestawić go w inne miejsce albo do innej grupy.</p>`;
+    side.appendChild(blank);
+    return;
+  }
+  const b = selected;
+  const isWeb = b.action === 'url' || b.action === 'empty';
+  // Gora: podglad przycisku i co robi
+  const hero = document.createElement('div'); hero.className = 'hero';
+  hero.appendChild(keyEl(b));
+  const what = document.createElement('div'); what.className = 'what';
+  what.innerHTML = '<h2></h2><p></p>';
+  what.querySelector('h2').textContent = b.action === 'empty' ? 'Puste miejsce' : 'Przycisk';
+  what.querySelector('p').textContent = describe(b);
+  hero.appendChild(what); side.appendChild(hero);
+
+  // Nazwa
+  side.appendChild(field('Nazwa na przycisku', () => {
+    const i = document.createElement('input'); i.className = 'inp'; i.id = 'fLabel'; i.maxLength = 24; i.value = b.label;
+    i.oninput = () => { if (i.value.trim()) change(x => x.label = i.value.trim(), true); };
+    return i;
+  }, 'fLabel'));
+
+  // Adres strony (tylko wlasne)
+  if (isWeb) {
+    const f = field('Adres strony', () => {
+      const wrap = document.createElement('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:10px';
+      const i = document.createElement('input'); i.className = 'inp'; i.id = 'fUrl'; i.type = 'text'; i.inputMode = 'url'; i.spellcheck = false;
+      i.placeholder = 'np. youtube.com'; i.value = b.url || '';
+      i.onchange = () => setUrl(i.value);
+      i.onkeydown = e => { if (e.key === 'Enter') i.blur(); };
+      const c = document.createElement('label'); c.className = 'chk';
+      c.innerHTML = '<input type="checkbox"> Okno prywatne w Brave';
+      const cb = c.querySelector('input'); cb.checked = b.private !== false;
+      cb.onchange = () => change(x => x.private = cb.checked);
+      wrap.append(i, c);
+      return wrap;
+    }, 'fUrl');
+    side.appendChild(f);
+  }
+
+  // Przytrzymanie (tylko przyciski z klawiszem)
+  if (b.action === 'key' && !b.state) {
+    side.appendChild(switchRow('Przytrzymanie powtarza', 'Trzymasz palec, a przycisk działa raz za razem (np. głośność).',
+      !!b.repeat, v => change(x => { if (v) x.repeat = true; else delete x.repeat; })));
+  }
+
+  // Ikona
+  const iconF = document.createElement('div'); iconF.className = 'field';
+  iconF.innerHTML = '<span>Ikona</span>';
+  const tabs = document.createElement('div'); tabs.className = 'tabs'; tabs.setAttribute('role', 'tablist');
+  const cur = Array.isArray(b.icon) ? 'app:' : String(b.icon || '');
+  const defTab = cur.startsWith('app:') ? 'apps' : cur.startsWith('fav:') ? 'favs' : GLYPHS[cur] ? 'glyphs' : 'text';
+  if (!iconTab || iconTab.for !== b) iconTab = { for: b, tab: defTab };
+  const panel = document.createElement('div');
+  [['glyphs', 'Symbole'], ['apps', 'Aplikacje'], ['favs', 'Strony'], ['text', 'Inne']].forEach(([id, name]) => {
+    const t = document.createElement('button'); t.type = 'button'; t.textContent = name; t.setAttribute('role', 'tab');
+    t.setAttribute('aria-selected', iconTab.tab === id);
+    t.onclick = () => { iconTab.tab = id; renderSide(); };
+    tabs.appendChild(t);
+  });
+  iconF.append(tabs, panel); side.appendChild(iconF);
+  const tile = (icon, label) => {
+    const t = document.createElement('button'); t.type = 'button'; t.className = 'tile';
+    t.setAttribute('aria-label', label); t.title = label;
+    t.setAttribute('aria-pressed', JSON.stringify(b.icon) === JSON.stringify(icon));
+    t.appendChild(renderIcon(icon));
+    t.onclick = () => { change(x => x.icon = icon); panel.querySelectorAll('.tile').forEach(z => z.setAttribute('aria-pressed', z === t)); };
+    return t;
+  };
+  const grid = () => { const g = document.createElement('div'); g.className = 'grid'; panel.appendChild(g); return g; };
+  if (iconTab.tab === 'glyphs') { const g = grid(); Object.keys(GLYPHS).forEach(n => g.appendChild(tile(n, n))); }
+  if (iconTab.tab === 'apps') {
+    const g = grid(); APPS.forEach(n => g.appendChild(tile('app:' + n, n)));
+    if (Array.isArray(b.icon)) g.prepend(tile(b.icon, 'Dwie ikony'));
+  }
+  if (iconTab.tab === 'favs') {
+    if (FAVS.length) { const g = grid(); FAVS.forEach(n => g.appendChild(tile('fav:' + n, 'Ikona strony'))); }
+    else { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'Nie ma jeszcze ikon stron.'; panel.appendChild(p); }
+    if (isWeb && b.url) {
+      const r = document.createElement('div'); r.className = 'row'; r.style.marginTop = '10px';
+      const fb = document.createElement('button'); fb.type = 'button'; fb.className = 'btn'; fb.textContent = 'Pobierz ikonę z tej strony';
+      fb.onclick = () => fetchFav(b, fb); r.appendChild(fb); panel.appendChild(r);
+    }
+  }
+  if (iconTab.tab === 'text') {
+    const wrap = document.createElement('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:10px';
+    const d = document.createElement('div'); d.className = 'drop'; d.tabIndex = 0; d.setAttribute('role', 'button');
+    d.textContent = 'Wybierz obrazek z dysku albo upuść go tutaj (PNG, JPG, SVG, ICO)';
+    d.onclick = () => fileIn.click();
+    d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileIn.click(); } };
+    d.ondragover = e => { if (drag) return; e.preventDefault(); d.classList.add('over'); };
+    d.ondragleave = () => d.classList.remove('over');
+    d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) uploadIcon(f); };
+    const lab = document.createElement('label'); lab.className = 'field'; lab.innerHTML = '<span>Albo znak (litera, emoji)</span>';
+    const i = document.createElement('input'); i.className = 'inp'; i.maxLength = 4; i.placeholder = 'np. ★';
+    i.value = cur && !GLYPHS[cur] && !cur.startsWith('app:') && !cur.startsWith('fav:') ? cur : '';
+    i.oninput = () => { if (i.value.trim()) change(x => x.icon = i.value.trim(), true); };
+    lab.appendChild(i);
+    wrap.append(d, lab); panel.appendChild(wrap);
+  }
+
+  // Kolor
+  const colF = document.createElement('div'); colF.className = 'field';
+  colF.innerHTML = '<span>Kolor <span style="font-weight:500">(widać go w stylu Hardware)</span></span>';
+  const sw = document.createElement('div'); sw.className = 'swatches';
+  const lc = String(b.color || '').toLowerCase();
+  COLORS.forEach(c => {
+    const s = document.createElement('button'); s.type = 'button'; s.className = 'sw'; s.style.background = c;
+    s.setAttribute('aria-label', 'Kolor ' + c); s.setAttribute('aria-pressed', lc === c);
+    s.onclick = () => { change(x => x.color = c); sw.querySelectorAll('.sw').forEach(z => z.setAttribute('aria-pressed', z === s)); };
+    sw.appendChild(s);
+  });
+  const cu = document.createElement('label'); cu.className = 'sw custom'; cu.title = 'Własny kolor';
+  cu.innerHTML = UI.pick + '<input type="color" aria-label="Własny kolor">';
+  const ci = cu.querySelector('input'); ci.value = /^#[0-9a-f]{6}$/.test(lc) ? lc : '#64748b';
+  cu.setAttribute('aria-pressed', !COLORS.includes(lc));
+  if (!COLORS.includes(lc)) { cu.style.background = lc; cu.style.color = '#fff'; }
+  ci.oninput = () => { change(x => x.color = ci.value, true); cu.style.background = ci.value; cu.style.color = '#fff';
+    sw.querySelectorAll('.sw').forEach(z => z.setAttribute('aria-pressed', z === cu)); };
+  sw.appendChild(cu); colF.appendChild(sw); side.appendChild(colF);
+
+  // Miejsce: przesun i grupa
+  const posF = document.createElement('div'); posF.className = 'field';
+  posF.innerHTML = '<span>Miejsce</span>';
+  const r = document.createElement('div'); r.className = 'row';
+  [['left', 'W lewo', -1], ['right', 'W prawo', 1]].forEach(([ic, label, dir]) => {
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn'; btn.innerHTML = UI[ic] + `<span>${label}</span>`;
+    btn.title = label + ' (Ctrl + strzałka)'; btn.onclick = () => move(b, dir); r.appendChild(btn);
+  });
+  const sel = document.createElement('select'); sel.className = 'inp'; sel.setAttribute('aria-label', 'Grupa');
+  const [myG] = findItem(b);
+  groups.forEach(g => { const o = document.createElement('option'); o.value = groups.indexOf(g); o.textContent = TITLES[g.name] || g.name; o.selected = g === myG; sel.appendChild(o); });
+  sel.onchange = () => { const t = groups[+sel.value]; const [g, i] = findItem(b); if (t === g) return;
+    remember(); g.items.splice(i, 1); t.items.push(b); renderBoard(); renderSide(); save(); };
+  r.appendChild(sel); posF.appendChild(r); side.appendChild(posF);
+
+  // Usun
+  const foot = document.createElement('div'); foot.className = 'foot';
+  const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.innerHTML = UI.trash + '<span>Usuń przycisk</span>';
+  del.onclick = () => {
+    const warn = isWeb ? '' : '\n\nTen przycisk ma akcję ustawioną w pliku config.json. Po usunięciu wrócisz do niego tylko przez „Cofnij”.';
+    if (!confirm(`Usunąć przycisk „${b.label}”?${warn}`)) return;
+    remember(); const [g, i] = findItem(b); g.items.splice(i, 1); selected = null; renderBoard(); renderSide(); save();
+  };
+  const back = document.createElement('button'); back.type = 'button'; back.className = 'btn'; back.textContent = 'Opcje całego decka';
+  back.onclick = () => { selected = null; renderBoard(); renderSide(); };
+  foot.append(del, Object.assign(document.createElement('span'), { className: 'sp' }), back); side.appendChild(foot);
+}
+function switchRow(title, desc, checked, onchange) {
+  const l = document.createElement('label'); l.className = 'switch';
+  l.innerHTML = '<span class="txt"><b></b><small></small></span><input type="checkbox" role="switch">';
+  l.querySelector('b').textContent = title; l.querySelector('small').textContent = desc;
+  const i = l.querySelector('input'); i.checked = checked; i.onchange = () => onchange(i.checked);
+  return l;
+}
+// Opcje calego decka: zapis od razu
+async function setOption(k, v) {
+  OPTIONS[k] = v; setStatus('Zapisuję…');
+  try {
+    const { ok, d } = await api('/api/options', { [k]: v });
+    if (!ok) return setStatus(d.error || 'Nie udało się zapisać', true);
+    version = d.version;
+    setStatus(`Zapisano o ${new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}. Telefon wczyta zmiany sam.`);
+  } catch (e) { setStatus('Brak połączenia z programem ustawień. Zamknij okno i otwórz je ponownie.', true); }
+}
+function optionsPanel() {
+  const box = document.createElement('div'); box.className = 'opts';
+  box.append(
+    switchRow('Błysk po kliknięciu', 'Przycisk na chwilę robi się biały (w jasnym motywie czarny), gdy komputer wykona akcję.',
+      OPTIONS.flash !== false, v => setOption('flash', v)),
+    switchRow('Błysk przy odciszaniu', 'Mikrofon, Deafen i Wycisz PC migają, gdy wyłączasz wyciszenie. Wyłączenie Deafen mignie też Mikrofonem.',
+      OPTIONS.flash_unmute !== false, v => setOption('flash_unmute', v)));
+  return box;
+}
+function field(label, make, id) {
+  const f = document.createElement('div'); f.className = 'field';
+  const l = document.createElement('label'); l.textContent = label; if (id) l.htmlFor = id;
+  f.append(l, make()); return f;
+}
+function hostOf(url) { try { return new URL(/:\/\//.test(url) ? url : 'https://' + url).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
+function niceName(url) { const h = hostOf(url).split('.'); const n = h.length > 1 ? h[h.length - 2] : h[0]; return n ? n[0].toUpperCase() + n.slice(1) : ''; }
+async function setUrl(raw) {
+  const b = selected, url = raw.trim();
+  if ((b.url || '') === url) return;
+  change(x => {
+    x.url = url;
+    if (url) { x.action = 'url'; if (x.label === 'Pusty' || !x.label) x.label = niceName(url) || 'Strona';
+      if (x.icon === 'plus') x.icon = 'globe'; if (x.color === '#64748b') x.color = '#fb542b'; }
+    else { x.action = 'empty'; x.label = 'Pusty'; x.icon = 'plus'; x.color = '#64748b'; }
+  });
+  renderBoard(); renderSide();
+  if (url && (b.icon === 'globe' || b.icon === 'plus')) fetchFav(b);
+}
+async function fetchFav(b, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Pobieram…'; }
+  try {
+    const { ok, d } = await api('/api/favicon', { url: b.url });
+    if (ok && d.favs) FAVS = d.favs;
+    if (ok && d.icon) { remember(); b.icon = d.icon; renderBoard(); if (selected === b) renderSide(); save(); }
+    else showToast(ok ? 'Ta strona nie ma ikony do pobrania. Zostaje globus.' : (d.error || 'Nie udało się pobrać ikony'));
+  } catch (e) { showToast('Nie udało się pobrać ikony'); }
+  finally { if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'Pobierz ikonę z tej strony'; } }
+}
+
+// Obrazek z dysku -> kwadrat 192 px PNG (przezroczyste tlo) -> serwer
+const fileIn = document.getElementById('file');
+fileIn.onchange = () => { if (fileIn.files[0]) uploadIcon(fileIn.files[0]); fileIn.value = ''; };
+function uploadIcon(file) {
+  if (!selected) return;
+  const b = selected;
+  if (file.size > 8e6) return showToast('Ten plik jest za duży (max 8 MB).');
+  const fr = new FileReader();
+  fr.onload = () => {
+    const im = new Image();
+    im.onload = async () => {
+      const S = 192, cv = document.createElement('canvas'); cv.width = cv.height = S;
+      const w = im.naturalWidth || S, h = im.naturalHeight || S, k = Math.min(S / w, S / h);
+      cv.getContext('2d').drawImage(im, (S - w * k) / 2, (S - h * k) / 2, w * k, h * k);
+      const { ok, d } = await api('/api/upload', { png: cv.toDataURL('image/png') });
+      if (!ok) return showToast(d.error || 'Nie udało się zapisać obrazka');
+      FAVS = d.favs; remember(); b.icon = d.icon; renderBoard(); if (selected === b) { iconTab = { for: b, tab: 'favs' }; renderSide(); } save();
+    };
+    im.onerror = () => showToast('Nie da się odczytać tego obrazka.');
+    im.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+
+// ---------- Nowa strona ----------
+const dlg = document.getElementById('dlg'), dUrl = document.getElementById('dUrl'), dLabel = document.getElementById('dLabel'),
+      dPriv = document.getElementById('dPriv'), dErr = document.getElementById('dErr');
+document.getElementById('addPage').onclick = () => { dUrl.value = ''; dLabel.value = ''; dPriv.checked = true; dErr.textContent = ''; dlg.showModal(); dUrl.focus(); };
+document.getElementById('dCancel').onclick = () => dlg.close();
+document.getElementById('dlgForm').onsubmit = e => {
+  e.preventDefault();
+  const url = dUrl.value.trim();
+  if (!hostOf(url) || !/\./.test(hostOf(url))) { dErr.textContent = 'Wpisz adres strony, np. youtube.com'; return; }
+  remember();
+  let g = groups.find(x => x.name === 'wlasne');
+  if (!g) { g = { name: 'wlasne', items: [] }; groups.push(g); }
+  let it = g.items.find(x => x.action === 'empty');
+  const data = { action: 'url', url, label: dLabel.value.trim() || niceName(url) || 'Strona', icon: 'globe', color: '#fb542b', private: dPriv.checked };
+  if (it) Object.assign(it, data); else { it = { ref: null, group: 'wlasne', ...data }; g.items.push(it); }
+  dlg.close(); selected = it; renderBoard(); renderSide(); save();
+  fetchFav(it);
+};
+
+let toastT = null;
+function showToast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 4500); }
+
+// ---------- Zycie okna: co 3 s "jestem" (program konczy sie, gdy okno zamkniete); zmiany z telefonu wczytywane same ----------
+async function ping() {
+  try {
+    const d = await (await fetch('/api/ping', { cache: 'no-store' })).json();
+    if (version && d.config !== version && !saving && !saveTimer && !dlg.open && !/INPUT|SELECT/.test(document.activeElement.tagName)) {
+      await load(true); showToast('Wczytano zmiany zrobione na telefonie.');
+    }
+  } catch (e) {}
+}
+setInterval(ping, 3000); ping();
+addEventListener('pagehide', () => navigator.sendBeacon && fetch('/api/bye', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Deck': '1' }, body: '{}' }).catch(() => {}));
+load();
+</script>
+</body>
+</html>

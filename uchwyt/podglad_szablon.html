@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uchwyt Deck - podglad 3D</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #f2f4f7; font: 14px/1.45 system-ui, sans-serif; color: #0a0a0a; overflow: hidden; }
+  #info { position: fixed; left: 16px; top: 16px; max-width: 340px; background: #fff; border-radius: 16px; padding: 14px 16px; }
+  #info h1 { margin: 0 0 6px; font-size: 16px; }
+  #info p { margin: 4px 0; color: #444; }
+  #info label { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="info">
+  <h1>Uchwyt na Redmi 9C</h1>
+  <p id="dims"></p>
+  <p id="note">Konce telefonu wystaja poza uchwyt, wiec wtyczka USB-C (nawet gruba) i przyciski sa wolne.</p>
+  <p>Przeciagnij, zeby obrocic. Kolko myszy: zoom.</p>
+  <label><input type="checkbox" id="showPhone" checked> Pokaz telefon i wtyczke</label>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const DATA = /*DANE*/null;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#f2f4f7');
+// Z w gore (jak w STL)
+THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 1, 5000);
+camera.up.set(0, 0, 1);
+camera.position.set(DATA.width / 2 - 150, -260, 170);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(DATA.width / 2, 15, 35);
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-120, -200, 300); scene.add(sun);
+
+// Uchwyt
+const pos = new Float32Array(DATA.tris.flat());
+const g = new THREE.BufferGeometry();
+g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+g.computeVertexNormals();
+const holder = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#2a2d32', roughness: 0.55, metalness: 0.05, flatShading: true }));
+scene.add(holder);
+
+// Telefon z ekranem decka
+const [dl, sz, gr] = DATA.phone.size;
+const c = document.createElement('canvas'); c.width = 1600; c.height = 720;
+const x = c.getContext('2d');
+x.fillStyle = '#0b0c0e'; x.fillRect(0, 0, 1600, 720);
+const rr = (X, Y, W, H, R, col) => { x.fillStyle = col; x.beginPath(); x.roundRect(X, Y, W, H, R); x.fill(); };
+[[24, 24, 1552, 210], [24, 254, 1552, 210], [24, 484, 1552, 212]].forEach(([X, Y, W, H]) => {
+  rr(X, Y, W, H, 40, '#141518');
+  for (let i = 0; i < 6; i++) rr(X + 24 + i * 254, Y + 46, 238, H - 66, 28, '#1e2024');
+});
+const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+const body = new THREE.MeshStandardMaterial({ color: '#3b4350', roughness: 0.4 });
+const screen = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.25 });
+const phone = new THREE.Mesh(new THREE.BoxGeometry(dl, sz, gr), [body, body, body, body, screen, body]);
+phone.position.set(...DATA.phone.center);
+phone.rotation.x = THREE.MathUtils.degToRad(DATA.phone.tilt);
+scene.add(phone);
+
+// Gruba wtyczka USB-C + kabel na wystajacym koncu telefonu
+const [pl, pw, pt] = DATA.plug;
+const plugMat = new THREE.MeshStandardMaterial({ color: '#d9dde3', roughness: 0.5 });
+const plug = new THREE.Mesh(new THREE.BoxGeometry(pl, pw, pt), plugMat);
+plug.position.set(dl / 2 + pl / 2 + 0.5, 0, 0); phone.add(plug);
+const cable = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 60, 16), plugMat);
+cable.rotation.z = Math.PI / 2; cable.position.set(dl / 2 + pl + 30, 0, 0); phone.add(cable);
+
+// Stol
+const grid = new THREE.GridHelper(400, 40, 0xc8ccd2, 0xdfe2e6); grid.rotation.x = Math.PI / 2; grid.position.set(DATA.width / 2, 20, 0); scene.add(grid);
+
+const bb = new THREE.Box3().setFromObject(holder).getSize(new THREE.Vector3());
+document.getElementById('dims').textContent = `Wymiary: ${bb.x.toFixed(0)} × ${bb.y.toFixed(0)} × ${bb.z.toFixed(0)} mm (szer. × gleb. × wys.), pochylenie ${DATA.phone.tilt}°.`;
+if (DATA.note) document.getElementById('note').textContent = DATA.note;
+document.getElementById('showPhone').addEventListener('change', e => { phone.visible = e.target.checked; });
+
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+window.__ready = true;
+</script>
+</body>
+</html>
