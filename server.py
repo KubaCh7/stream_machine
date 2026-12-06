@@ -13,7 +13,9 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+# Jako Deck.exe (PyInstaller) pliki (config.json, web/) leza obok exe, a nie w folderze tymczasowym
+FROZEN = getattr(sys, "frozen", False)
+ROOT = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "config.json"
 WEB = ROOT / "web"
 WIN = sys.platform == "win32"
@@ -723,7 +725,17 @@ def main():
     ThreadingHTTPServer.daemon_threads = True   # polaczenia keep-alive nie blokuja zamkniecia serwera
     threading.Thread(target=keep_adb_reverse, args=(port,), daemon=True).start()
     # Tylko localhost: telefon wchodzi przez kabel, z sieci nikt sie nie podlaczy
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    except OSError:
+        # Port zajety: deck juz dziala (np. drugi dwuklik w Deck.exe). Bez okna bledu, tylko komunikat.
+        msg = f"Stream deck juz dziala (port {port})."
+        if FROZEN and WIN:
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, msg, "Stream deck", 0x40)
+        else:
+            print(msg)
+        return
     print(f"Stream deck dziala. Na telefonie otworz: http://localhost:{port}")
     print("Zamknij to okno, zeby wylaczyc.\n")
     server.serve_forever()

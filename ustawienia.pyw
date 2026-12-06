@@ -21,9 +21,9 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import server as deck  # noqa: E402  (wspolne: odczyt/zapis configu, adresy, ikony stron)
+ROOT = deck.ROOT       # folder decka (przy "Deck ustawienia.exe": folder obok exe)
 
 PORT = 8091
 HOST = "127.0.0.1"

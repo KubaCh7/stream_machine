@@ -4,3 +4,7 @@ android/build/
 *.keystore
 *.apk.idsig
 deck.log
+*.exe
+build/
+dist/
+*.spec
