@@ -236,6 +236,29 @@ def ustaw_ikone_w_tle(i, url):
     threading.Thread(target=praca, daemon=True).start()
 
 
+# Na Macu przycisk Brave pokazuje i otwiera Safari (strony tez ida do Safari, patrz mac.open_url)
+SAFARI_IKONA = ["globe"]
+
+
+def ikona_safari():
+    """Prawdziwa ikona Safari z systemu (sips) -> web/icons/safari.png; bez niej zostaje globus."""
+    import apki
+    for app in ("/Applications/Safari.app", "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app"):
+        if os.path.isdir(app) and apki.ikona(app, "Safari", WEB / "icons"):
+            SAFARI_IKONA[0] = "app:safari"
+            return
+
+
+def mac_przegladarka(b):
+    if not MAC or b.get("action") != "open":
+        return b
+    t = b.get("target_mac", b.get("target"))
+    if not (isinstance(t, str) and t.strip().lower() in ("brave", "brave browser")):
+        return b
+    label = "Safari" if str(b.get("label", "")).strip().lower() in ("brave", "brave browser", "") else b["label"]
+    return dict(b, target_mac="Safari", label=label, icon=SAFARI_IKONA[0])
+
+
 def open_url(btn):
     url = normalize_url(btn.get("url"))
     if MAC:
@@ -464,7 +487,7 @@ def run_button(btn):
     elif action == "open":
         # target moze byc jednym napisem albo lista (otwiera kilka rzeczy naraz).
         # Na macOS najpierw "target_mac" (nazwa aplikacji, np. "Visual Studio Code"), jesli jest.
-        target = btn.get("target_mac", btn["target"]) if MAC else btn["target"]
+        target = mac_przegladarka(btn).get("target_mac", btn["target"]) if MAC else btn["target"]
         targets = target if isinstance(target, list) else [target]
         for t in targets:
             if WIN:
@@ -854,7 +877,7 @@ class Handler(BaseHTTPRequestHandler):
                              # adres tylko dla przyciskow "url" (do edycji na telefonie)
                              **({"url": b.get("url", ""), "private": b.get("private", True)}
                                 if b.get("action") in ("url", "empty") else {})}
-                            for b in cfg["buttons"]],
+                            for b in map(mac_przegladarka, cfg["buttons"])],
             }
             return self.send(200, json.dumps(public, ensure_ascii=False))
 
@@ -1126,6 +1149,8 @@ def main():
     ThreadingHTTPServer.daemon_threads = True   # polaczenia keep-alive nie blokuja zamkniecia serwera
     threading.Thread(target=keep_adb_reverse, args=(port,), daemon=True).start()
     threading.Thread(target=pilnuj_baterii, daemon=True).start()
+    if MAC:
+        threading.Thread(target=ikona_safari, daemon=True).start()
     import muzyka
     TERAZ = muzyka.nowa()   # PyWinRT (lekko), a bez niego PowerShell
     # Tylko localhost: telefon wchodzi przez kabel, z sieci nikt sie nie podlaczy

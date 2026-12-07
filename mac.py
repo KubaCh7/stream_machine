@@ -8,7 +8,6 @@ a zamykanie aplikacji: > Automatyzacja > System Events.
 """
 import re
 import subprocess
-from pathlib import Path
 
 # Kody klawiszy macOS (kVK_*)
 KEYCODE = {
@@ -119,25 +118,24 @@ def _open(args):
         raise ValueError((r.stderr or "Nie udalo sie otworzyc").strip()[:200])
 
 
-def brave():
-    for d in (Path("/Applications"), Path.home() / "Applications"):
-        if (d / "Brave Browser.app").is_dir():
-            return True
-    return False
-
-
 def open_url(url, private):
-    if brave():
-        _open(["-na", "Brave Browser", "--args"] + (["--incognito"] if private else []) + [url])
-    else:
-        _open([url])
+    """Na Macu strony otwiera Safari; "prywatne" w oknie prywatnym (Cmd+Shift+N, potrzebna zgoda Dostepnosc)."""
+    if private:
+        try:
+            osa('on run argv\ntell application "Safari" to activate\ndelay 0.3\n'
+                'tell application "System Events" to keystroke "n" using {command down, shift down}\ndelay 0.5\n'
+                'tell application "Safari" to set URL of front document to (item 1 of argv)\nend run', url)
+            return
+        except Exception:
+            pass   # bez zgody na Dostepnosc: zwykle okno Safari
+    _open(["-a", "Safari", url])
 
 
 def open_target(t):
     """Aplikacja po nazwie ("Spotify", "Visual Studio Code") albo adres z protokolem ("spotify:", "steam://...")."""
     t = str(t).strip()
-    if t.lower() == "brave":
-        t = "Brave Browser"
+    if t.lower() in ("brave", "brave browser"):
+        t = "Safari"           # na Macu zamiast Brave jest Safari
     if t.lower().startswith("shell:"):
         raise ValueError("Ten przycisk jest z Windowsa: dopisz mu \"target_mac\" w config.json")
     if re.match(r"^[a-z][a-z0-9+.-]*:", t, re.I):
