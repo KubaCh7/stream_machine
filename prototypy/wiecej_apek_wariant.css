@@ -1,0 +1,38 @@
+
+  /* ===== PROTOTYP: wiecej aplikacji ===== */
+  .proto-sw { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--key); }
+  .proto-sw button { height: 24px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--muted);
+    font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .proto-sw button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+  :root[data-theme="dark"] .proto-sw button[aria-pressed="true"] { background: var(--text); color: var(--ground); }
+  #install { display: none !important; }
+
+  /* Dok: same ikony, bez podpisow, nizsze klawisze -> 10-11 apek w rzedzie */
+  .keys.dock .key { height: calc(var(--kh, 64px) * 0.72); padding: 4px; }
+  .keys.dock .key .lbl { display: none; }
+  .keys.dock .key .ico.app { width: calc(var(--kh, 64px) * 0.44); height: calc(var(--kh, 64px) * 0.44); }
+
+  /* Strony: rzad apek przesuwany palcem w bok, kropki w naglowku */
+  .keys.pages { flex-wrap: nowrap; justify-content: flex-start; gap: 0; overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .keys.pages::-webkit-scrollbar { display: none; }
+  .keys.pages .page { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: flex; flex-wrap: wrap; gap: var(--kg, 8px); }
+  .keys.pages .key { touch-action: pan-x; }
+  .dots { display: flex; gap: 2px; margin-left: auto; }
+  .dots button { width: 22px; height: 18px; border: 0; padding: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
+  .dots button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--border-strong); transition: background-color 160ms ease, width 160ms var(--ease-out); }
+  .dots button[aria-current="true"]::before { width: 16px; border-radius: 4px; background: var(--text); }
+
+  /* Szuflada: "Wszystkie" otwiera pelny ekran ze wszystkimi apkami */
+  .key.all .ico { color: var(--muted); }
+  #drawer { position: fixed; inset: 0; z-index: 25; background: var(--ground); display: flex; flex-direction: column; gap: 10px;
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
+    opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity 180ms ease, transform 220ms var(--ease-out); }
+  #drawer.open { opacity: 1; transform: none; pointer-events: auto; }
+  #drawer header { display: flex; align-items: center; gap: 8px; height: 30px; }
+  #drawer h2 { margin: 0; font-size: var(--fs-body, 15px); font-weight: 600; }
+  #drawer .count { font-size: 13px; color: var(--muted); }
+  #drawer .x { margin-left: auto; height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--key); color: var(--text);
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  #drawer .panel { flex: 1; overflow-y: auto; }
+  #drawer .keys { margin: 0; }

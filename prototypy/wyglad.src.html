@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pl" data-style="czern">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deck – prototypy wyglądu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /*
+    Trzy kierunki wygladu decka (design-taste-frontend, style aplikacji):
+    czern    = True-black flat (seed 899274702): czarne tlo, wysokosc przez jasnosc, akcent tylko na stanie "na zywo"
+    terminal = Data terminal (seed 2046758337): ciemny, gesty, kazde zaznaczenie to 1px linia akcentu
+    pastel   = Pastel consumer (seed 135923160): jasny, kazda grupa ma swoj blady kolor z ciemnym tuszem tego koloru
+    Twarz decka: pasek stanu w slowach na gorze ("czy mnie slychac?") - mikrofon, sluchawki, dzwiek PC.
+    Uklad: telefon na lezaco 800x360.
+  */
+  @font-face { font-family: "Manrope"; font-weight: 200 800; src: url("../web/fonts/manrope-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+  @font-face { font-family: "Manrope"; font-weight: 200 800; src: url("../web/fonts/manrope-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02AF; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--ground); color: var(--text); font: 400 14px/1.35 var(--font); -webkit-font-smoothing: antialiased; overflow: hidden; }
+  svg { display: block; }
+  button { font: inherit; color: inherit; }
+
+  .deck { height: 100%; display: flex; flex-direction: column; padding: 8px 14px 12px; gap: var(--line-gap); }
+  .top { display: flex; align-items: center; gap: 10px; height: 30px; flex: none; }
+  .status { flex: 1; display: flex; align-items: center; gap: 16px; min-width: 0; white-space: nowrap; }
+  .st { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .st i { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+  .st.live { color: var(--text); } .st.live i { background: var(--live); }
+  .st.off { color: var(--negative); } .st.off i { background: var(--negative); }
+  .last { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .last b { color: var(--text); font-weight: 500; }
+  .tool { width: 30px; height: 30px; border: 0; border-radius: 999px; background: var(--tool); color: var(--muted); display: grid; place-items: center; flex: none; }
+  .tool svg { width: 16px; height: 16px; }
+
+  .line { display: flex; gap: var(--gap); flex: none; }   /* bez sciskania: reszta apek wychodzi pod ekran (przewijanie) */
+  .grp { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .grp h2 { margin: 0; height: 16px; font-size: 12px; font-weight: 500; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .grp h2 span { color: var(--faint); }
+  .keys { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--gap); }
+  .key { position: relative; height: var(--kh); border: 0; padding: 6px 4px; border-radius: var(--radius); background: var(--key); color: var(--text);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+  .key .ico { width: 24px; height: 24px; display: grid; place-items: center; position: relative; }
+  .key .ico svg { width: 100%; height: 100%; }
+  .key .ico img { width: 28px; height: 28px; object-fit: contain; }
+  .key .ico.pair img { position: absolute; width: 21px; height: 21px; }
+  .key .ico.pair img:first-child { left: -2px; top: -2px; } .key .ico.pair img:last-child { right: -4px; bottom: -4px; }
+  .key .lbl { font-size: 12.5px; font-weight: 500; color: var(--label); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .key.empty { background: transparent; box-shadow: inset 0 0 0 1.5px var(--control); color: var(--muted); }
+  .key.off { background: var(--off-bg); color: var(--negative); }
+  .key.off .lbl { color: var(--negative); }
+  .key.off .ico::after { content: ""; position: absolute; left: 50%; top: 50%; width: 130%; height: 2.5px; border-radius: 2px; background: currentColor; transform: translate(-50%, -50%) rotate(-45deg); box-shadow: 0 0 0 2px var(--off-bg); }
+  .key.fire { background: var(--fire); color: var(--fire-ink); } .key.fire .lbl { color: var(--fire-ink); }
+  .grp h2 .more { margin-left: auto; color: var(--muted); font-weight: 500; }
+
+  /* ---------- 1. Czern (True-black flat) ---------- */
+  [data-style="czern"] {
+    --font: "Inter", system-ui, sans-serif;
+    --ground: #000; --key: #161616; --tool: #161616; --control: #2a2a2a;
+    --text: #fff; --label: #b4b4b4; --muted: #b4b4b4; --faint: #6b6b6b;
+    --live: #c6f24e; --negative: #ff5a5f; --off-bg: #2c1416;
+    --fire: #fff; --fire-ink: #000;
+    --radius: 20px; --gap: 8px; --line-gap: 14px; --kh: 62px;
+  }
+  [data-style="czern"] .key .lbl { font-weight: 500; }
+  [data-style="czern"] .key.last-used .lbl { color: #fff; }
+
+  /* ---------- 2. Terminal (Data terminal) ---------- */
+  [data-style="terminal"] {
+    --font: "Public Sans", Inter, system-ui, sans-serif;
+    --ground: #171719; --key: #131217; --tool: #212023; --control: #2c2c31;
+    --text: #fff; --label: #bdbdc0; --muted: #8a8c92; --faint: #5d5f66;
+    --live: #4a8ad6; --negative: #e5566f; --off-bg: #2c1a20;
+    --fire: #f2f2f3; --fire-ink: #131217;
+    --radius: 6px; --gap: 6px; --line-gap: 14px; --kh: 62px;
+  }
+  [data-style="terminal"] .key { box-shadow: 0 12px 28px rgba(0,0,0,.2), inset 0 0 0 1px #26262b; } /* taste-skill-ignore: ciemniejsze karty stylu Data terminal; krawedz, zeby przycisk bylo widac pod palcem */
+  [data-style="terminal"] .key .lbl { font-size: 12px; }
+  [data-style="terminal"] .grp h2 { font-size: 12px; font-weight: 400; }
+  /* jedyne zaznaczenie: 1px linia akcentu tak szeroka jak podpis */
+  [data-style="terminal"] .key.last-used .lbl { color: #fff; box-shadow: 0 1px 0 var(--live); padding-bottom: 2px; }
+  [data-style="terminal"] .st.live { box-shadow: 0 1px 0 var(--live); padding-bottom: 2px; }
+  [data-style="terminal"] .st.live i, [data-style="terminal"] .st i { display: none; }
+  [data-style="terminal"] .st::before { content: attr(data-sign); color: var(--muted); font-variant-numeric: tabular-nums; }
+  [data-style="terminal"] .st.off::before { color: var(--negative); }
+
+  /* ---------- 3. Pastel (Pastel consumer) ---------- */
+  [data-style="pastel"] {
+    --font: "Manrope", Inter, system-ui, sans-serif;
+    --ground: #f3f5f7; --key: #ffffff; --tool: #ffffff; --control: #d6d9dd;
+    --text: #1b1d1f; --label: #3a3d40; --muted: #5c6064; --faint: #8a8e93;
+    --live: #2f7a45; --negative: #c41c29; --off-bg: #ffedea;
+    --fire: #1b1d1f; --fire-ink: #fff;
+    --radius: 20px; --gap: 8px; --line-gap: 14px; --kh: 62px;
+  }
+  [data-style="pastel"] .key .lbl { font-weight: 600; }
+  [data-style="pastel"] .grp[data-g="media"] .key:not(.off) { background: #dcfae5; color: #04250e; } [data-style="pastel"] .grp[data-g="media"] .key:not(.off) .lbl { color: #04250e; }
+  [data-style="pastel"] .grp[data-g="akcje"] .key:not(.off) { background: #dcf1ff; color: #0a3a80; } [data-style="pastel"] .grp[data-g="akcje"] .key:not(.off) .lbl { color: #0a3a80; }
+  [data-style="pastel"] .grp[data-g="wlasne"] .key:not(.empty) { background: #fdeedd; color: #7a3306; } [data-style="pastel"] .grp[data-g="wlasne"] .key:not(.empty) .lbl { color: #7a3306; }
+  [data-style="pastel"] .key.off { background: #ffedea; color: #831c1e; } [data-style="pastel"] .key.off .lbl { color: #831c1e; }
+  [data-style="pastel"] .key.last-used { box-shadow: inset 0 0 0 2px #1d5fd6; } /* taste-skill-ignore: obrys ostatnio uzytego */
+  [data-style="pastel"] .st { font-weight: 600; }
+  [data-style="pastel"] .st.live i { background: #2f7a45; }
+</style>
+</head>
+<body>
+<div class="deck" id="deck"></div>
+<script>
+const GLYPHS = /*GLYPHS*/;
+const gl = n => `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${GLYPHS[n] || ''}</svg>`;
+const line = d => `<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
+const SLIDERS = line('<path d="M40 80h56M144 80h72M40 176h104M192 176h24"/><circle cx="120" cy="80" r="24"/><circle cx="168" cy="176" r="24"/>');
+const SUN = line('<circle cx="128" cy="128" r="48"/><path d="M128 24v24M128 208v24M24 128h24M208 128h24M54 54l17 17M185 185l17 17M54 202l17-17M185 71l17-17"/>');
+const G = [
+  { id: 'media', name: 'Muzyka i dźwięk', keys: [['Poprzedni', 'g:prev'], ['Play / Pauza', 'g:play_pause'], ['Następny', 'g:next'], ['Ciszej', 'g:vol_down'], ['Głośniej', 'g:vol_up'], ['Wycisz PC', 'g:mute']] },
+  { id: 'akcje', name: 'Skróty', keys: [['Mikrofon', 'g:mic', 'mic'], ['Deafen', 'g:headphones'], ['Pulpit', 'g:desktop'], ['Zakończ', 'g:endtask']] },
+  { id: 'wlasne', name: 'Własne', keys: [['Youtube', 'i:d7e222c8d7ba'], ['MOZA Pit House', 'i:moza-pit-house'], ['BeamNG.drive', 'i:beamng-drive'], ['Pusty', 'g:plus', 'empty']] },
+  { id: 'apki', name: 'Aplikacje', keys: [['Spotify', 'i:spotify', 'last'], ['Discord', 'i:discord'], ['Steam', 'i:steam'], ['Brave', 'i:brave'], ['Claude', 'i:claude'], ['VS Code', 'i:vscode'], ['Claude + Code', 'p:claude,vscode'],
+    ['OBS Studio', 'i:obs-studio'], ['Assetto Corsa', 'i:assetto-corsa'], ['Canva', 'i:canva']] },
+];
+function ico(ic) {
+  if (ic.startsWith('g:')) return `<span class="ico">${gl(ic.slice(2))}</span>`;
+  if (ic.startsWith('p:')) return `<span class="ico pair">${ic.slice(2).split(',').map(n => `<img src="ikony/${n}.png" alt="">`).join('')}</span>`;
+  return `<span class="ico"><img src="ikony/${ic.slice(2)}.png" alt=""></span>`;
+}
+const p = new URLSearchParams(location.search);
+document.documentElement.dataset.style = p.get('s') || 'czern';
+const micOff = p.get('mic') !== 'on', fire = p.get('fire');
+const keyHtml = ([l, ic, f]) => `<div class="key${f === 'empty' ? ' empty' : ''}${f === 'mic' && micOff ? ' off' : ''}${f === 'last' ? ' last-used' : ''}${fire === l ? ' fire' : ''}">${ico(ic)}<span class="lbl">${l}</span></div>`;
+const grp = (g, cols, more) => `<section class="grp" data-g="${g.id}"><h2>${g.name} <span>${g.keys.length}</span>${more ? `<em class="more" style="font-style:normal">${more}</em>` : ''}</h2>
+  <div class="keys" style="--cols:${cols}">${g.keys.map(keyHtml).join('')}</div></section>`;
+document.getElementById('deck').innerHTML = `
+  <div class="top">
+    <div class="status" role="status">
+      <span class="st ${micOff ? 'off' : 'live'}" data-sign="${micOff ? '−' : '+'} "><i></i>${micOff ? 'Mikrofon wyciszony' : 'Mikrofon włączony'}</span>
+      <span class="st live" data-sign="+ "><i></i>Słuchawki włączone</span>
+      <span class="st live" data-sign="+ "><i></i>Dźwięk PC</span>
+    </div>
+    <span class="last">Ostatnio: <b>Spotify</b></span>
+    <button class="tool" aria-label="Motyw">${SUN}</button><button class="tool" aria-label="Ustawienia">${SLIDERS}</button>
+  </div>
+  <div class="line">${grp(G[0], 6)}</div>
+  <div class="line">${grp(G[1], 4)}${grp(G[2], 4)}</div>
+  <div class="line">${grp(G[3], 7, 'Jeszcze 3 niżej ↓')}</div>`;
+</script>
+</body>
+</html>

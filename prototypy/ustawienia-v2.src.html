@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prototyp: nowe ustawienia decka</title>
+<style>
+  /* Prototyp nowych ustawien. Ten sam styl co deck (Achromatic ledger, Manrope, ikony Phosphor).
+     Zasady z badania: edycja na podgladzie, jeden arkusz od dolu, malo opcji naraz, "+" w grupie,
+     dodawanie w 2 krokach (Co robi -> Wyglad), opcje calego decka osobno, zawsze Cofnij. */
+  @font-face { font-family: "Manrope"; font-weight: 200 800; src: url("../web/fonts/manrope-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF; }
+  @font-face { font-family: "Manrope"; font-weight: 200 800; src: url("../web/fonts/manrope-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02AF; }
+  :root {
+    --ground: #eef0f3; --surface: #ffffff; --raised: #f2f4f7; --active: #e6e9ee; --border: #e1e4e9; --control: #cdd2da;
+    --text: #0a0a0a; --muted: #5f6672; --primary: #141414; --on-primary: #fff; --hue: #1d5fbf; --hue-soft: #e3ecf9;
+    --negative: #c4242a; --key: #ffffff; --key-line: #e1e4e9; --scrim: rgba(10,10,12,.28);
+    --ease: cubic-bezier(0.23, 1, 0.32, 1); --kh: 78px; --gap: 8px;
+  }
+  :root[data-theme="dark"] {
+    --ground: #09090b; --surface: #121215; --raised: #1b1b1f; --active: #26262b; --border: #232327; --control: #3a3a40;
+    --text: #f2f3f5; --muted: #a1a1aa; --primary: #f2f3f5; --on-primary: #0b0c0e; --hue: #6f9fe6; --hue-soft: #172235;
+    --negative: #ff6b6b; --key: #17171b; --key-line: #222226; --scrim: rgba(0,0,0,.45);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--ground); color: var(--text); font: 400 15px/1.4 "Manrope", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+    overflow: hidden; }
+  button, input { font: inherit; color: inherit; }
+  svg { display: block; }
+  .ic { width: 20px; height: 20px; flex: none; }
+
+  /* ---------- Rama: pasek gorny + plansza (+ panel boczny na komputerze) ---------- */
+  .app { height: 100%; display: grid; grid-template-rows: auto 1fr; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 12px 14px 10px; }
+  .bar h1 { margin: 0 0 0 4px; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; flex: 1; }
+  .pill { height: 38px; padding: 0 14px 0 10px; border: 0; border-radius: 999px; background: var(--raised); display: inline-flex;
+    align-items: center; gap: 6px; font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .pill.round { width: 38px; padding: 0; justify-content: center; }
+  .pill .ic { width: 18px; height: 18px; }
+  .pill.ghost { background: transparent; }
+  .pill.primary { background: var(--primary); color: var(--on-primary); padding: 0 16px; }
+  .pill:disabled { opacity: .4; }
+  .work { min-height: 0; display: grid; grid-template-columns: 1fr; }
+  .board { min-height: 0; overflow-y: auto; padding: 2px 14px 24px; display: flex; flex-direction: column; gap: 18px; }
+  .hint { margin: 0 0 -4px; color: var(--muted); font-size: 13px; }
+  .group h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); display: flex; gap: 6px; }
+  .group h2 span { opacity: .7; font-weight: 500; }
+  .keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
+
+  .key { position: relative; height: var(--kh); border: 1px solid var(--key-line); border-radius: 18px; background: var(--key);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 6px 4px; cursor: pointer;
+    transition: transform 160ms var(--ease), box-shadow 160ms ease, opacity 160ms ease; }
+  .key:active { transform: scale(0.96); }
+  .key .lbl { font-size: 12px; font-weight: 600; color: var(--muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
+  .key .gl { width: 24px; height: 24px; }
+  .key img { width: 28px; height: 28px; object-fit: contain; }
+  .key.sel { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--hue); } /* taste-skill-ignore: obrys wybranego przycisku */
+  .key.dim { opacity: .45; }
+  .key.add { background: transparent; border: 1.5px dashed var(--control); color: var(--muted); }
+  .key.add .gl { width: 22px; height: 22px; }
+  .key.new { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--hue); }
+
+  /* ---------- Arkusz od dolu (telefon) / panel boczny (komputer) ---------- */
+  .scrim { position: fixed; inset: 0; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity 200ms ease; z-index: 9; }
+  .scrim.on { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--surface); border-radius: 26px 26px 0 0;
+    border-top: 1px solid var(--border); display: flex; flex-direction: column; max-height: 92vh;
+    transform: translateY(105%); transition: transform 260ms var(--ease); }
+  .sheet.on { transform: none; }
+  .sheet.half { height: 56vh; }
+  .sheet.tall { height: 84vh; }
+  .sheet.fit { height: auto; }
+  .board.under { padding-bottom: 58vh; }   /* arkusz na pol ekranu: plansza da sie przewinac nad niego */
+  .grab { width: 38px; height: 5px; border-radius: 3px; background: var(--control); margin: 8px auto 2px; flex: none; }
+  .sh-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 6px 12px 10px; flex: none; }
+  .sh-head h3 { margin: 0; font-size: 16px; font-weight: 700; text-align: center; }
+  .sh-head small { display: block; font-size: 12px; color: var(--muted); font-weight: 500; text-align: center; }
+  .sh-head .l { justify-self: start; } .sh-head .r { justify-self: end; }
+  .txt { border: 0; background: transparent; color: var(--text); font-weight: 600; font-size: 15px; padding: 8px 6px; cursor: pointer; }
+  .txt.strong { color: var(--text); background: var(--primary); color: var(--on-primary); border-radius: 999px; padding: 7px 16px; }
+  .txt:disabled { opacity: .35; }
+  .sh-body { overflow-y: auto; padding: 0 14px 22px; display: flex; flex-direction: column; gap: 16px; }
+  .sh-body > * { flex-shrink: 0; }   /* lista nie moze sie zgniatac w przewijanym arkuszu */
+
+  /* Lista grupowana jak w Ustawieniach iPhone'a */
+  .sec h4 { margin: 0 0 6px 14px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .list { background: var(--raised); border-radius: 16px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; position: relative; cursor: pointer; }
+  .row + .row::before { content: ""; position: absolute; top: 0; left: 14px; right: 0; height: 1px; background: var(--border); }
+  .row .t { flex: 1; min-width: 0; }
+  .row .t b { display: block; font-weight: 600; font-size: 15px; }
+  .row .t small { display: block; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .v { color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .row .chev { width: 16px; height: 16px; color: var(--muted); opacity: .7; }
+  .row.danger { color: var(--negative); justify-content: center; font-weight: 600; }
+  .row .thumb { width: 30px; height: 30px; border-radius: 9px; background: var(--surface); display: grid; place-items: center; flex: none; }
+  .row .thumb img { width: 24px; height: 24px; object-fit: contain; }
+  .row .thumb .gl { width: 20px; height: 20px; }
+  .dot { width: 22px; height: 22px; border-radius: 50%; flex: none; }
+  .row input.name { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font-size: 15px; font-weight: 600; text-align: right; color: var(--muted); }
+
+  .hero { display: flex; align-items: center; gap: 14px; padding: 2px 2px 0; }
+  .hero .key { width: 92px; flex: none; cursor: default; }
+  .hero .what b { display: block; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+  .hero .what small { color: var(--muted); font-size: 13px; }
+  .center-hero { flex-direction: column; text-align: center; gap: 10px; }
+  .center-hero .key { width: 104px; --kh: 92px; }
+
+  .move { display: flex; gap: 8px; padding: 8px 14px 12px; }
+  .move .pill { flex: 1; justify-content: center; background: var(--surface); }
+
+  .seg { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--raised); }
+  .seg button { flex: 1; height: 34px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-weight: 600; font-size: 14px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); }
+  .seg .ic { width: 16px; height: 16px; }
+  .search { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border-radius: 12px; background: var(--raised); color: var(--muted); }
+  .search input { flex: 1; border: 0; background: transparent; outline: none; color: var(--text); font-size: 15px; }
+  .applist .row { min-height: 54px; }
+  .label-sm { margin: 2px 0 -6px 4px; font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+
+  .icons { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+  .icons button { aspect-ratio: 1; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); display: grid; place-items: center; cursor: pointer; }
+  .icons button[aria-pressed="true"] { border-color: var(--hue); box-shadow: inset 0 0 0 1px var(--hue); background: var(--hue-soft); } /* taste-skill-ignore: obrys wybranej ikony */
+  .icons img { width: 26px; height: 26px; }
+  .icons .gl { width: 22px; height: 22px; }
+  .swatches { display: flex; gap: 10px; padding: 12px 14px 14px; flex-wrap: wrap; }
+  .swatches span { width: 28px; height: 28px; border-radius: 50%; }
+  .swatches span.on { box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--text); } /* taste-skill-ignore: obrys wybranego koloru */
+
+  .switch { width: 44px; height: 26px; border-radius: 999px; background: var(--control); position: relative; flex: none; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 180ms var(--ease); }
+  .switch.on { background: var(--primary); }
+  .switch.on::after { transform: translateX(18px); background: var(--on-primary); }
+
+  /* Ustawienia decka: osobny ekran */
+  .page { position: fixed; inset: 0; z-index: 12; background: var(--ground); display: none; flex-direction: column; }
+  .page.on { display: flex; }
+  .page .sh-body { padding-top: 4px; max-width: 640px; width: 100%; margin: 0 auto; }
+  .foot { margin: -8px 14px 0; color: var(--muted); font-size: 12.5px; }
+
+  .toast { position: fixed; left: 50%; bottom: 20px; z-index: 20; transform: translate(-50%, 16px); opacity: 0; transition: opacity 180ms ease, transform 220ms var(--ease);
+    display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 16px; border-radius: 14px; background: var(--primary); color: var(--on-primary);
+    font-size: 14px; font-weight: 500; white-space: nowrap; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .toast button { border: 0; background: rgba(127,127,127,.22); color: inherit; font-weight: 700; border-radius: 9px; padding: 6px 12px; cursor: pointer; }
+
+  /* ---------- Telefon na lezaco (glowny tryb): niski ekran, panel wjezdza z prawej zamiast arkusza od dolu ---------- */
+  @media (min-width: 600px) and (max-height: 520px) {
+    :root { --kh: 62px; }
+    .bar { padding: 8px 14px 6px; }
+    .bar h1 { font-size: 17px; }
+    .pill { height: 34px; font-size: 13px; }
+    .pill.round { width: 34px; }
+    .board { gap: 12px; padding: 0 14px 16px; }
+    .hint { font-size: 12px; margin-bottom: -6px; }
+    .group h2 { margin-bottom: 6px; font-size: 12px; }
+    .keys { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; }
+    .key { gap: 5px; border-radius: 15px; }
+    .key .lbl { font-size: 11.5px; }
+    .key .gl { width: 21px; height: 21px; }
+    .key img { width: 25px; height: 25px; }
+    .work.split .board { padding-right: 352px; }
+    .work.split .keys { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .sheet, .sheet.half, .sheet.tall, .sheet.fit { left: auto; top: 0; right: 0; bottom: 0; width: 340px; height: 100%; max-height: none;
+      border-radius: 22px 0 0 22px; border-top: 0; border-left: 1px solid var(--border); transform: translateX(105%); }
+    .sheet.on { transform: none; }
+    .grab { display: none; }
+    .sh-head { padding: 10px 12px 8px; }
+    .sh-head h3 { font-size: 15px; }
+    .sh-body { gap: 12px; padding: 0 12px 16px; }
+    .row { min-height: 46px; padding: 6px 12px; }
+    .row .t b { font-size: 14px; }
+    .sec h4 { margin-bottom: 4px; font-size: 11px; }
+    .center-hero .key { --kh: 74px; width: 86px; }
+    .icons { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 10px; }
+    .applist .row { min-height: 48px; }
+    .page .sh-body { padding-top: 0; }
+    .toast { bottom: 12px; }
+  }
+
+  /* ---------- Komputer: plansza po lewej, ten sam arkusz jako panel po prawej ---------- */
+  @media (min-width: 900px) and (min-height: 521px) {
+    :root { --kh: 92px; }
+    .bar { padding: 20px 28px 14px; }
+    .bar h1 { font-size: 22px; }
+    .work { grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; padding: 0 28px 24px; }
+    .board, .board.under { padding: 4px 4px 24px; margin: 0 -4px; }
+    .keys { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+    .key .lbl { font-size: 13px; }
+    .key img { width: 32px; height: 32px; }
+    .scrim { display: none; }
+    .sheet, .sheet.half, .sheet.tall { position: static; transform: none; height: auto; max-height: none; border-radius: 24px; border: 1px solid var(--border);
+      min-height: 0; }
+    .sheet:not(.on) { display: flex; }
+    .grab { display: none; }
+    .sh-head { padding-top: 14px; }
+    .toast { bottom: 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar">
+    <button class="pill" id="back"></button>
+    <h1>Edycja</h1>
+    <button class="pill round ghost" id="undoBtn" aria-label="Cofnij"></button>
+    <button class="pill round" id="deckSet" aria-label="Ustawienia decka"></button>
+  </div>
+  <div class="work">
+    <main class="board" id="board"></main>
+    <aside class="sheet" id="sheet" aria-label="Edycja przycisku"></aside>
+  </div>
+</div>
+<div class="scrim" id="scrim"></div>
+<section class="page" id="page"></section>
+<div class="toast" id="toast"></div>
+
+<script>
+const GLYPHS = /*GLYPHS*/;
+const line = d => `<svg class="ic" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const UI = {
+  back: line('<path d="M160 56 88 128l72 72"/>'), chev: line('<path d="M96 56l72 72-72 72"/>'),
+  undo: line('<path d="M80 96H168a48 48 0 0 1 0 96H96"/><path d="M112 64 80 96l32 32"/>'),
+  left: line('<path d="M208 128H56M112 72l-56 56 56 56"/>'), right: line('<path d="M48 128h152M144 72l56 56-56 56"/>'),
+  search: line('<circle cx="112" cy="112" r="72"/><path d="M164 164l52 52"/>'),
+  gear: line('<path d="M40 80h56M144 80h72M40 176h104M192 176h24"/><circle cx="120" cy="80" r="24"/><circle cx="168" cy="176" r="24"/>'),
+  app: line('<rect x="40" y="40" width="72" height="72" rx="16"/><rect x="144" y="40" width="72" height="72" rx="16"/><rect x="40" y="144" width="72" height="72" rx="16"/><rect x="144" y="144" width="72" height="72" rx="16"/>'),
+  globe: line('<circle cx="128" cy="128" r="96"/><path d="M32 128h192M128 32c-48 56-48 136 0 192M128 32c48 56 48 136 0 192"/>'),
+  folder: line('<path d="M32 72v128h192V96H124L100 72Z"/>'),
+};
+const gl = n => `<svg class="gl" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${GLYPHS[n] || ''}</svg>`;
+const ICO = n => `ikony/${n}.png`;
+
+// Prawdziwe przyciski z decka
+const GROUPS = [
+  { name: 'Muzyka i dźwięk', keys: [['Poprzedni', 'g:prev'], ['Play / Pauza', 'g:play_pause'], ['Następny', 'g:next'], ['Ciszej', 'g:vol_down'], ['Głośniej', 'g:vol_up'], ['Wycisz PC', 'g:mute']] },
+  { name: 'Skróty', keys: [['Mikrofon', 'g:mic'], ['Deafen', 'g:headphones'], ['Pulpit', 'g:desktop'], ['Zakończ', 'g:endtask']] },
+  { name: 'Własne', keys: [['Youtube', 'i:d7e222c8d7ba'], ['MOZA Pit House', 'i:moza-pit-house'], ['BeamNG.drive', 'i:beamng-drive']] },
+  { name: 'Aplikacje', keys: [['Spotify', 'i:spotify'], ['Discord', 'i:discord'], ['Steam', 'i:steam'], ['Brave', 'i:brave'], ['Claude', 'i:claude'], ['VS Code', 'i:vscode']] },
+];
+const APPS = [['Adobe Photoshop 2027', 'adobe-photoshop-2027'], ['Assetto Corsa', 'assetto-corsa'], ['Assetto Corsa EVO', 'assetto-corsa-evo'],
+  ['Bambu Studio', 'bambu-studio'], ['Canva', 'canva'], ['Cyberpunk 2077', 'cyberpunk-2077'], ['Epic Games Launcher', 'epic-games-launcher'],
+  ['Le Mans Ultimate', 'le-mans-ultimate'], ['Logitech G HUB', 'lghub'], ['Lunar Client', 'lunar-client'], ['Microsoft Edge', 'microsoft-edge'],
+  ['Minecraft Launcher', 'minecraft-launcher'], ['OBS Studio', 'obs-studio'], ['Proton VPN', 'proton-vpn']];
+
+function iconHtml(ic) { return ic.startsWith('g:') ? gl(ic.slice(2)) : `<img src="${ICO(ic.slice(2))}" alt="">`; }
+function keyHtml(label, ic, cls = '') { return `<div class="key ${cls}">${iconHtml(ic)}<span class="lbl">${label}</span></div>`; }
+
+const work = document.querySelector('.work');
+const board = document.getElementById('board'), sheet = document.getElementById('sheet'), scrim = document.getElementById('scrim');
+const page = document.getElementById('page'), toast = document.getElementById('toast');
+document.getElementById('back').innerHTML = UI.back + '<span>Deck</span>';
+document.getElementById('undoBtn').innerHTML = UI.undo;
+document.getElementById('deckSet').innerHTML = UI.gear;
+
+function renderBoard(sel, added) {
+  board.innerHTML = '<p class="hint">Stuknij przycisk, żeby go zmienić. „+” dodaje nowy.</p>' + GROUPS.map((g, gi) => `
+    <section class="group"><h2>${g.name} <span>${g.keys.length}</span></h2><div class="keys">
+      ${g.keys.map(([l, ic], ki) => keyHtml(l, ic, sel ? (sel[0] === gi && sel[1] === ki ? 'sel' : '') : '')).join('')}
+      ${added === gi ? keyHtml('OBS Studio', 'i:obs-studio', 'new') : ''}
+      <div class="key add">${gl('plus')}<span class="lbl">Dodaj</span></div>
+    </div></section>`).join('');
+}
+const row = (inner, extra = '') => `<div class="row ${extra}">${inner}</div>`;
+const chev = UI.chev.replace('class="ic"', 'class="ic chev"');
+
+// --- Edycja istniejacego przycisku: jeden arkusz, krotka lista ---
+function editSheet() {
+  return `<div class="grab"></div>
+  <div class="sh-head"><span></span><h3>Spotify</h3><button class="txt r strong">Gotowe</button></div>
+  <div class="sh-body">
+    <div class="list">
+      ${row(`<div class="t"><b>Nazwa</b></div><input class="name" value="Spotify" aria-label="Nazwa">`)}
+      ${row(`<div class="thumb">${iconHtml('i:spotify')}</div><div class="t"><b>Co robi</b><small>Otwiera aplikację Spotify</small></div>${chev}`)}
+    </div>
+    <div class="sec"><h4>Wygląd</h4><div class="list">
+      ${row(`<div class="t"><b>Ikona</b></div><div class="v"><div class="thumb">${iconHtml('i:spotify')}</div>Aplikacji</div>${chev}`)}
+      ${row(`<div class="t"><b>Kolor</b></div><div class="v"><span class="dot" style="background:#1db954"></span>Zielony</div>${chev}`)}
+    </div></div>
+    <div class="sec"><h4>Miejsce</h4><div class="list">
+      ${row(`<div class="t"><b>Grupa</b></div><div class="v">Aplikacje</div>${chev}`)}
+      <div class="move"><button class="pill">${UI.left}W lewo</button><button class="pill">W prawo${UI.right}</button></div>
+    </div></div>
+    <div class="list">${row('Usuń przycisk', 'danger')}</div>
+  </div>`;
+}
+// --- Dodawanie, krok 1: Co ma robic? ---
+function addStep1() {
+  return `<div class="grab"></div>
+  <div class="sh-head"><button class="txt l">Anuluj</button><div><h3>Co ma robić?</h3><small>Krok 1 z 2</small></div><button class="txt r" disabled>Dalej</button></div>
+  <div class="sh-body">
+    <div class="seg"><button aria-pressed="true">${UI.app}Aplikacja</button><button>${UI.globe}Strona</button></div>
+    <div class="search">${UI.search}<input placeholder="Szukaj aplikacji" value=""></div>
+    <p class="label-sm">Na tym komputerze</p>
+    <div class="list applist">
+      ${APPS.slice(0, 9).map(([n, f]) => row(`<div class="thumb"><img src="${ICO(f)}" alt=""></div><div class="t"><b>${n}</b></div>${chev}`)).join('')}
+    </div>
+  </div>`;
+}
+// --- Dodawanie, krok 2: Wyglad (podpowiedziany) ---
+function addStep2() {
+  const ic = ['i:obs-studio', 'g:desktop', 'g:mic', 'g:globe', 'g:play_pause', 'g:lock'];
+  const cols = ['#64748b', '#30d158', '#0a84ff', '#5865f2', '#ff453a', '#fb542b', '#d97757'];
+  return `<div class="grab"></div>
+  <div class="sh-head"><button class="txt l">${'‹'} Wstecz</button><div><h3>Wygląd</h3><small>Krok 2 z 2</small></div><button class="txt r strong">Dodaj</button></div>
+  <div class="sh-body">
+    <div class="hero center-hero">${keyHtml('OBS Studio', 'i:obs-studio')}<small style="color:var(--muted)">Otwiera aplikację OBS Studio</small></div>
+    <div class="list">${row(`<div class="t"><b>Nazwa</b></div><input class="name" value="OBS Studio" aria-label="Nazwa">`)}</div>
+    <div class="sec"><h4>Ikona</h4><div class="list"><div class="icons">
+      ${ic.map((x, i) => `<button aria-pressed="${i === 0}">${iconHtml(x)}</button>`).join('')}
+    </div>${row(`<div class="t"><b>Obrazek z dysku…</b></div>${chev}`)}</div></div>
+    <div class="sec"><h4>Kolor</h4><div class="list"><div class="swatches">
+      ${cols.map((c, i) => `<span class="${i === 0 ? 'on' : ''}" style="background:${c}"></span>`).join('')}
+    </div></div></div>
+  </div>`;
+}
+// --- Ustawienia calego decka: osobny ekran, lista jak w iPhonie ---
+function deckPage() {
+  return `<div class="bar"><button class="pill">${UI.back}<span>Edycja</span></button><h1>Ustawienia decka</h1></div>
+  <div class="sh-body">
+    <div class="sec"><h4>Wygląd</h4><div class="list">
+      ${row(`<div class="t"><b>Motyw</b></div><div class="v">Ciemny</div>${chev}`)}
+      ${row(`<div class="t"><b>Styl przycisków</b></div><div class="v">Ledger Pro</div>${chev}`)}
+      ${row(`<div class="t"><b>Rzędy aplikacji na ekranie</b><small>Resztę widać po przewinięciu w dół</small></div><div class="v">1</div>${chev}`)}
+    </div></div>
+    <div class="sec"><h4>Po kliknięciu</h4><div class="list">
+      ${row(`<div class="t"><b>Błysk po kliknięciu</b><small>Przycisk na chwilę jaśnieje</small></div><span class="switch on"></span>`)}
+      ${row(`<div class="t"><b>Błysk przy odciszaniu</b><small>Mikrofon, Deafen, Wycisz PC</small></div><span class="switch"></span>`)}
+    </div></div>
+    <div class="sec"><h4>Zaawansowane</h4><div class="list">
+      ${row(`<div class="t"><b>Kolumny</b></div><div class="v">7 poziomo · 3 pionowo</div>${chev}`)}
+      ${row(`<div class="t"><b>Aplikacje chronione przy „Zakończ”</b></div><div class="v">4</div>${chev}`)}
+    </div></div>
+    <p class="foot">Zmiany zapisują się same. Telefon wczyta je od razu.</p>
+  </div>`;
+}
+
+// Stany do zrzutow: #glowna, #edycja, #dodaj1, #dodaj2, #deck, #cofnij
+function show(s) {
+  const wide = innerWidth >= 900 && innerHeight > 520;
+  page.classList.remove('on'); toast.classList.remove('on'); scrim.classList.remove('on');
+  sheet.className = 'sheet'; sheet.innerHTML = ''; board.classList.remove('under'); work.classList.remove('split');
+  const land = innerWidth >= 600 && innerHeight <= 520;
+  if (s === 'glowna' || !s) { renderBoard(); if (wide) { sheet.className = 'sheet on'; sheet.innerHTML = deckPage().replace(/<div class="bar">.*?<\/div>/s, '<div class="sh-head"><span></span><h3>Cały deck</h3><span></span></div>'); } return; }
+  if (s === 'edycja') { renderBoard([3, 0]); sheet.innerHTML = editSheet(); sheet.className = 'sheet half on';
+    if (land) { work.classList.add('split'); const k = board.querySelector('.key.sel'); board.scrollTop = k.offsetTop - board.offsetTop - 40; }
+    else if (!wide) { board.classList.add('under'); const k = board.querySelector('.key.sel'); board.scrollTop = k.offsetTop - board.offsetTop - 120; }
+    return; }
+  if (s === 'dodaj1') { renderBoard(); sheet.innerHTML = addStep1(); sheet.className = 'sheet tall on'; scrim.classList.add('on'); return; }
+  if (s === 'dodaj2') { renderBoard(null, 3); sheet.innerHTML = addStep2(); sheet.className = 'sheet fit on'; scrim.classList.add('on'); return; }
+  if (s === 'deck') { renderBoard(); page.innerHTML = deckPage(); page.classList.add('on'); return; }
+  if (land && (s === 'dodaj1' || s === 'dodaj2')) work.classList.add('split');
+  if (s === 'cofnij') { const k = GROUPS[3].keys; [k[0], k[1]] = [k[1], k[0]]; renderBoard([3, 1]); [k[0], k[1]] = [k[1], k[0]]; board.scrollTop = board.scrollHeight;
+    toast.innerHTML = '<span>Przeniesiono Spotify</span><button>Cofnij</button>'; toast.classList.add('on');
+    if (wide) { sheet.className = 'sheet on'; sheet.innerHTML = editSheet(); }
+    return; }
+}
+const go = () => show(location.hash.slice(1));
+addEventListener('hashchange', go); go();
+</script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="dark" data-v="widgety">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deck – premium 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /*
+    Premium 2 (uzytkownik: "za prosto i ostro"). Miekko i z glebia, w duchu iOS:
+    widgety   = ekran glowny iPhone'a: duze widzety (Muzyka, Discord, Baterie) + ikony aplikacji jak na iPhonie
+    centrum   = Centrum sterowania: moduly z okraglym znakiem i stanem w slowach + male kafelki
+    Glebia: warstwy tla, miekki cien pod widzetem, jasna krawedz u gory (swiatlo z gory). Bez szkla.
+  */
+  :root {
+    --font: "Inter", -apple-system, system-ui, sans-serif;
+    --ground: #0e0f12; --card: #1b1c20; --card2: #26272c; --circle: #2f3036; --ink: #f5f5f7; --label: rgba(235,235,245,.72); --muted: rgba(235,235,245,.5);
+    --edge: rgba(255,255,255,.07); --shadow: 0 10px 28px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.35);
+    --red: #ff453a; --green: #30d158; --orange: #ff9f0a; --blue: #0a84ff; --purple: #5e5ce6; --track: rgba(255,255,255,.14);
+    --iconbg: #2a2b30;
+  }
+  :root[data-theme="light"] {
+    --ground: #e9ebf0; --card: #ffffff; --card2: #f2f3f6; --circle: #e8e9ee; --ink: #111114; --label: rgba(28,28,32,.75); --muted: rgba(28,28,32,.5);
+    --edge: rgba(255,255,255,.9); --shadow: 0 10px 26px rgba(30,35,60,.10), 0 2px 6px rgba(30,35,60,.06);
+    --red: #ff3b30; --green: #34c759; --orange: #ff9500; --blue: #007aff; --purple: #5856d6; --track: rgba(0,0,0,.08);
+    --iconbg: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--ground); color: var(--ink); font: 500 14px/1.3 var(--font); -webkit-font-smoothing: antialiased; overflow: hidden; letter-spacing: -0.01em; }
+  svg { display: block; }
+  .card { background: var(--card); border-radius: 28px; box-shadow: var(--shadow), inset 0 1px 0 var(--edge); }
+  .circle { border-radius: 50%; background: var(--circle); display: grid; place-items: center; color: var(--ink); flex: none; }
+  .circle svg { width: 46%; height: 46%; }
+  .circle.on-red { background: var(--red); color: #fff; }
+  .circle.on-purple { background: var(--purple); color: #fff; }
+  .circle.white { background: var(--ink); color: var(--card); }
+  h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .ring { position: relative; flex: none; }
+  .ring svg.r { transform: rotate(-90deg); width: 100%; height: 100%; }
+  .ring .g { position: absolute; inset: 0; display: grid; place-items: center; }
+  .ring .g svg { width: 38%; height: 38%; }
+
+  /* =================== 1. WIDZETY =================== */
+  [data-v="widgety"] .deck { height: 100%; padding: 12px 16px 0; display: flex; flex-direction: column; gap: 16px; }
+  .row1 > .card { height: 156px; }
+  [data-v="widgety"] .row1 { display: grid; grid-template-columns: 1.2fr 1.4fr 0.95fr; gap: 14px; height: 156px; flex: none; }
+  .w { padding: 13px 16px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: hidden; }
+  .w header { display: flex; align-items: center; justify-content: space-between; }
+  /* Muzyka: duze kolko Play, obok Poprzedni/Nastepny; pod spodem glosnosc */
+  .media { flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .media .circle { width: 46px !important; height: 46px !important; }
+  .media .circle.big { width: 58px !important; height: 58px !important; }
+  .vol { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .vol span { height: 30px; border-radius: 999px; background: var(--card2); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--label); }
+  .vol span svg { width: 16px; height: 16px; color: var(--ink); }
+  /* Discord / skroty: 2x2 kolka z podpisem */
+  .toggles { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; align-content: center; }
+  .tg { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .tg .circle { width: 40px; height: 40px; }
+  .tg b { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tg small { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .tg small.red { color: var(--red); font-weight: 600; }
+  /* Baterie jak widzet iOS: duze pierscienie */
+  .bats { flex: 1; display: flex; align-items: center; justify-content: space-around; }
+  .bt { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .bt b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bt small { font-size: 11px; color: var(--muted); margin-top: -4px; }
+  .gear { width: 28px; height: 28px; color: var(--muted); }
+  .gear svg { width: 18px; height: 18px; }
+  /* Aplikacje: ikony jak na iPhonie */
+  .apps { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 2px 2px 12px; }
+  .apps::-webkit-scrollbar { display: none; }
+  .apps-grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 10px 8px; }
+  .ai { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; position: relative; }
+  .ai .sq { width: 54px; height: 54px; border-radius: 15px; background: var(--iconbg); display: grid; place-items: center; box-shadow: var(--shadow), inset 0 1px 0 var(--edge); position: relative; }
+  .ai .sq img { width: 36px; height: 36px; object-fit: contain; }
+  .ai .sq.pair img { position: absolute; width: 27px; height: 27px; } .ai .sq.pair img:first-child { left: 8px; top: 8px; } .ai .sq.pair img:last-child { right: 8px; bottom: 8px; }
+  .ai .sq.add { background: transparent; box-shadow: inset 0 0 0 1.5px var(--circle); color: var(--muted); }
+  .ai .sq.add svg { width: 22px; height: 22px; }
+  .ai span { font-size: 11.5px; font-weight: 500; color: var(--label); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ai .dot { position: absolute; top: -2px; right: calc(50% - 31px); width: 9px; height: 9px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 2px var(--ground); }
+
+  /* =================== 2. CENTRUM STEROWANIA =================== */
+  [data-v="centrum"] .deck { height: 100%; padding: 12px 16px 0; display: flex; flex-direction: column; gap: 12px; }
+  .mods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; flex: none; }
+  .mod { height: 66px; padding: 0 14px 0 12px; display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .mod .circle { width: 42px; height: 42px; }
+  .mod b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .mod small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .mod small.red { color: var(--red); font-weight: 600; }
+  .mod.batt { gap: 14px; }
+  .mod.batt .bi { display: flex; align-items: center; gap: 6px; }
+  .mod.batt .bi b { font-size: 14px; font-variant-numeric: tabular-nums; }
+  .smalls { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; flex: none; }
+  .sm { height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 22px; }
+  .sm .circle { width: 34px; height: 34px; background: transparent; }
+  .sm .circle svg { width: 60%; height: 60%; }
+  .sm span { font-size: 11.5px; font-weight: 600; color: var(--label); }
+  
+  [data-v="centrum"] .apps-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  [data-v="centrum"] .ai .sq { width: 50px; height: 50px; border-radius: 14px; }
+  [data-v="centrum"] .ai .sq img { width: 32px; height: 32px; }
+  .apps-h { display: flex; justify-content: space-between; margin: 0 4px 8px; }
+</style>
+</head>
+<body>
+<div class="deck" id="deck"></div>
+<script>
+const GLYPHS = /*GLYPHS*/;
+const gl = n => `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${GLYPHS[n] || ''}</svg>`;
+const line = (d, w = 18) => `<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const SLIDERS = line('<path d="M40 80h56M144 80h72M40 176h104M192 176h24"/><circle cx="120" cy="80" r="24"/><circle cx="168" cy="176" r="24"/>');
+const MOUSE = line('<rect x="72" y="32" width="112" height="192" rx="56"/><path d="M128 32v64"/>', 22);
+const HEAD = line('<path d="M40 160v-32a88 88 0 0 1 176 0v32"/><rect x="40" y="152" width="44" height="64" rx="14"/><rect x="172" y="152" width="44" height="64" rx="14"/>', 22);
+const MICOFF = line('<path d="M96 64a32 32 0 0 1 64 0v56M160 136a32 32 0 0 1-56 16M64 120a64 64 0 0 0 108 46M192 120a64 64 0 0 1-4 22M128 184v40M40 40l176 176"/>', 20);
+const PLUS = line('<path d="M128 56v144M56 128h144"/>', 18);
+const p = new URLSearchParams(location.search);
+document.documentElement.dataset.theme = p.get('t') || 'dark';
+const V = document.documentElement.dataset.v = p.get('v') || 'widgety';
+const micOff = p.get('mic') !== 'on';
+
+function ring(pct, glyph, size, stroke) {
+  const r = (size - stroke) / 2 - 1, c = 2 * Math.PI * r, col = pct <= 20 ? 'var(--red)' : pct <= 35 ? 'var(--orange)' : 'var(--green)';
+  return `<span class="ring" style="width:${size}px;height:${size}px"><svg class="r" viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--track)" stroke-width="${stroke}"/>
+    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${(pct / 100) * c} ${c}"/></svg><span class="g">${glyph}</span></span>`;
+}
+const APPS = [['Youtube', 'd7e222c8d7ba'], ['MOZA Pit House', 'moza-pit-house'], ['BeamNG.drive', 'beamng-drive'], ['Spotify', 'spotify', 1], ['Discord', 'discord'], ['Steam', 'steam'],
+  ['Brave', 'brave'], ['Claude', 'claude'], ['VS Code', 'vscode'], ['Claude + Code', 'claude,vscode'], ['OBS Studio', 'obs-studio'], ['Assetto Corsa', 'assetto-corsa'], ['Canva', 'canva']];
+const appIcon = ([n, f, last]) => `<div class="ai">${last ? '<i class="dot"></i>' : ''}<div class="sq${f.includes(',') ? ' pair' : ''}">${f.split(',').map(x => `<img src="ikony/${x}.png" alt="">`).join('')}</div><span>${n}</span></div>`;
+const addIcon = `<div class="ai"><div class="sq add">${PLUS}</div><span>Dodaj</span></div>`;
+const c = (cls, g, size) => `<span class="circle ${cls}" style="width:${size}px;height:${size}px">${g}</span>`;
+
+if (V === 'widgety') {
+  document.getElementById('deck').innerHTML = `
+  <div class="row1">
+    <section class="card w">
+      <header><h3>Muzyka</h3></header>
+      <div class="media">${c('', gl('prev'), 50)}${c('white big', gl('play_pause'), 64)}${c('', gl('next'), 50)}</div>
+      <div class="vol"><span>${gl('vol_down')}Ciszej</span><span>${gl('vol_up')}Głośniej</span><span>${gl('mute')}Wycisz</span></div>
+    </section>
+    <section class="card w">
+      <header><h3>Discord i skróty</h3></header>
+      <div class="toggles">
+        <div class="tg">${micOff ? c('on-red', MICOFF, 40) : c('', gl('mic'), 40)}<div><b>Mikrofon</b><small class="${micOff ? 'red' : ''}">${micOff ? 'Wyciszony' : 'Włączony'}</small></div></div>
+        <div class="tg">${c('', gl('headphones'), 40)}<div><b>Deafen</b><small>Słychać</small></div></div>
+        <div class="tg">${c('', gl('desktop'), 40)}<div><b>Pulpit</b><small>Win + D</small></div></div>
+        <div class="tg">${c('', gl('endtask'), 40)}<div><b>Zakończ</b><small>2× stuknij</small></div></div>
+      </div>
+    </section>
+    <section class="card w">
+      <header><h3>Baterie</h3><span class="gear">${SLIDERS}</span></header>
+      <div class="bats">
+        <div class="bt">${ring(13, HEAD, 62, 6)}<b>13%</b><small>Arctis Nova Pro</small></div>
+        <div class="bt">${ring(45, MOUSE, 62, 6)}<b>45%</b><small>PRO X2</small></div>
+      </div>
+    </section>
+  </div>
+  <div class="apps"><div class="apps-grid">${APPS.map(appIcon).join('')}${addIcon}</div></div>`;
+} else {
+  const sm = (g, l, cls) => `<div class="card sm ${cls || ''}">${c('', g, 34)}<span>${l}</span></div>`;
+  document.getElementById('deck').innerHTML = `
+  <div class="mods">
+    <div class="card mod">${micOff ? c('on-red', MICOFF, 42) : c('', gl('mic'), 42)}<div><b>Mikrofon</b><small class="${micOff ? 'red' : ''}">${micOff ? 'Wyciszony' : 'Włączony'}</small></div></div>
+    <div class="card mod">${c('', gl('headphones'), 42)}<div><b>Deafen</b><small>Słychać innych</small></div></div>
+    <div class="card mod">${c('', gl('mute'), 42)}<div><b>Dźwięk PC</b><small>Włączony</small></div></div>
+    <div class="card mod batt"><span class="bi">${ring(13, HEAD, 34, 3.5)}<b>13%</b></span><span class="bi">${ring(45, MOUSE, 34, 3.5)}<b>45%</b></span></div>
+  </div>
+  <div class="smalls">${sm(gl('prev'), 'Poprzedni')}${sm(gl('play_pause'), 'Play / Pauza', 'play')}${sm(gl('next'), 'Następny')}${sm(gl('vol_down'), 'Ciszej')}${sm(gl('vol_up'), 'Głośniej')}${sm(gl('desktop'), 'Pulpit')}${sm(gl('endtask'), 'Zakończ')}</div>
+  <div class="apps"><div class="apps-h"><h3>Aplikacje i strony</h3><h3>${SLIDERS.replace('<svg', '<svg style="width:18px;height:18px"')}</h3></div><div class="apps-grid">${APPS.map(appIcon).join('')}${addIcon}</div></div>`;
+}
+</script>
+</body>
+</html>

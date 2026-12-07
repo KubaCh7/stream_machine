@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deck – prototyp premium</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /*
+    Premium, w duchu Apple (Centrum sterowania + widzet Baterie z iOS), bez szkla i gradientow.
+    Kolory systemowe iOS: tlo #000 / #f2f2f7, kafelki #1c1c1e / #fff, drugi poziom #2c2c2e / #e5e5ea.
+    Stan wlaczony (np. mikrofon wyciszony) = caly kafelek w kolorze stanu, jak w Centrum sterowania.
+    Twarz: pierscienie baterii u gory (sluchawki, mysz) jak widzet Baterie.
+  */
+  :root {
+    --font: "Inter", -apple-system, system-ui, sans-serif;
+    --ground: #000; --tile: #1c1c1e; --tile2: #2c2c2e; --ink: #fff; --label: rgba(235,235,245,.78); --muted: rgba(235,235,245,.55);
+    --red: #ff453a; --green: #30d158; --orange: #ff9f0a; --blue: #0a84ff; --track: #3a3a3c;
+    --fire: #fff; --fire-ink: #000;
+  }
+  :root[data-theme="light"] {
+    --ground: #f2f2f7; --tile: #fff; --tile2: #e5e5ea; --ink: #000; --label: rgba(60,60,67,.85); --muted: rgba(60,60,67,.6);
+    --red: #ff3b30; --green: #34c759; --orange: #ff9500; --blue: #007aff; --track: #d1d1d6;
+    --fire: #000; --fire-ink: #fff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--ground); color: var(--ink); font: 500 14px/1.3 var(--font); -webkit-font-smoothing: antialiased; overflow: hidden;
+    font-feature-settings: "cv11", "ss03"; letter-spacing: -0.01em; }
+  svg { display: block; }
+
+  .deck { height: 100%; display: flex; flex-direction: column; padding: 10px 16px 0; gap: 14px; }
+  /* ---------- Gorny pasek: baterie (pierscienie) + mikrofon + narzedzia ---------- */
+  .top { display: flex; align-items: center; gap: 8px; height: 36px; flex: none; }
+  .bat { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 6px; border-radius: 999px; background: var(--tile); white-space: nowrap; }
+  .ring { width: 26px; height: 26px; position: relative; flex: none; }
+  .ring svg.r { width: 26px; height: 26px; transform: rotate(-90deg); }
+  .ring .g { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink); }
+  .ring .g svg { width: 13px; height: 13px; }
+  .bat b { font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .bat small { color: var(--muted); font-size: 12.5px; font-weight: 500; }
+  .bat .bolt { color: var(--green); width: 12px; height: 12px; margin-left: -4px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 10px; border-radius: 999px; background: var(--tile); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+  .pill svg { width: 18px; height: 18px; }
+  .pill.off { background: var(--red); color: #fff; }
+  .sp { flex: 1; }
+  .tool { width: 36px; height: 36px; border-radius: 50%; background: var(--tile); color: var(--ink); display: grid; place-items: center; flex: none; }
+  .tool svg { width: 18px; height: 18px; }
+
+  /* ---------- Siatka: kafelki jak w Centrum sterowania ---------- */
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 14px; padding-bottom: 14px; }
+  .scroll::-webkit-scrollbar { display: none; }
+  .line { display: flex; gap: 10px; flex: none; }
+  .grp { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+  .grp h2 { margin: 0 0 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: -0.005em; display: flex; }
+  .grp h2 .more { margin-left: auto; font-weight: 500; }
+  .keys { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 10px; }
+  .key { height: 66px; border-radius: 22px; background: var(--tile); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; padding: 6px 4px; min-width: 0; position: relative; }
+  .key .ico { width: 24px; height: 24px; display: grid; place-items: center; position: relative; }
+  .key .ico svg { width: 100%; height: 100%; }
+  .key .ico img { width: 30px; height: 30px; object-fit: contain; }
+  .key .ico.pair img { position: absolute; width: 22px; height: 22px; } .key .ico.pair img:first-child { left: -3px; top: -3px; } .key .ico.pair img:last-child { right: -5px; bottom: -5px; }
+  .key .lbl { font-size: 12px; font-weight: 600; color: var(--label); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
+  .key.app .lbl { color: var(--ink); opacity: .82; }
+  /* stan wlaczony = caly kafelek w kolorze, jak w Centrum sterowania */
+  .key.off { background: var(--red); color: #fff; } .key.off .lbl { color: #fff; }
+  .key.fire { background: var(--fire); color: var(--fire-ink); } .key.fire .lbl { color: var(--fire-ink); }
+  .key.empty { background: transparent; box-shadow: inset 0 0 0 1.5px var(--tile2); color: var(--muted); }
+  .key.last::after { content: ""; position: absolute; top: 9px; right: 11px; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+</style>
+</head>
+<body>
+<div class="deck" id="deck"></div>
+<script>
+const GLYPHS = /*GLYPHS*/;
+const gl = n => `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${GLYPHS[n] || ''}</svg>`;
+const line = (d, w = 18) => `<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const SLIDERS = line('<path d="M40 80h56M144 80h72M40 176h104M192 176h24"/><circle cx="120" cy="80" r="24"/><circle cx="168" cy="176" r="24"/>');
+const SUN = line('<circle cx="128" cy="128" r="48"/><path d="M128 24v24M128 208v24M24 128h24M208 128h24M54 54l17 17M185 185l17 17M54 202l17-17M185 71l17-17"/>');
+const MOUSE = line('<rect x="72" y="32" width="112" height="192" rx="56"/><path d="M128 32v64"/>', 22);
+const HEAD = line('<path d="M40 160v-32a88 88 0 0 1 176 0v32"/><rect x="40" y="152" width="44" height="64" rx="14"/><rect x="172" y="152" width="44" height="64" rx="14"/>', 22);
+const KEYB = line('<rect x="24" y="64" width="208" height="128" rx="20"/><path d="M64 104h8M104 104h8M144 104h8M184 104h8M80 152h96"/>', 22);
+const BOLT = `<svg class="bolt" viewBox="0 0 256 256" fill="currentColor"><path d="M152 16 56 144h64l-16 96 96-128h-64z"/></svg>`;
+const MICOFF = line('<path d="M96 64a32 32 0 0 1 64 0v56M160 136a32 32 0 0 1-56 16M64 120a64 64 0 0 0 108 46M192 120a64 64 0 0 1-4 22M128 184v40M40 40l176 176"/>', 20);
+
+const p = new URLSearchParams(location.search);
+document.documentElement.dataset.theme = p.get('t') || 'dark';
+const micOff = p.get('mic') !== 'on', fire = p.get('fire');
+
+function ring(pct, glyph, color) {
+  const r = 11, c = 2 * Math.PI * r, col = color || (pct <= 20 ? 'var(--red)' : pct <= 35 ? 'var(--orange)' : 'var(--green)');
+  return `<span class="ring"><svg class="r" viewBox="0 0 26 26"><circle cx="13" cy="13" r="${r}" fill="none" stroke="var(--track)" stroke-width="2.6"/>
+    <circle cx="13" cy="13" r="${r}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${(pct / 100) * c} ${c}"/></svg><span class="g">${glyph}</span></span>`;
+}
+const bat = (glyph, pct, name, charging) => `<span class="bat" title="${name}">${ring(pct, glyph)}<b>${pct}%</b>${charging ? BOLT : ''}<small>${name}</small></span>`;
+
+const G = [
+  { id: 'media', name: 'Muzyka i dźwięk', keys: [['Poprzedni', 'g:prev'], ['Play / Pauza', 'g:play_pause'], ['Następny', 'g:next'], ['Ciszej', 'g:vol_down'], ['Głośniej', 'g:vol_up'], ['Wycisz PC', 'g:mute']] },
+  { id: 'akcje', name: 'Skróty', keys: [['Mikrofon', 'g:mic', 'mic'], ['Deafen', 'g:headphones'], ['Pulpit', 'g:desktop'], ['Zakończ', 'g:endtask']] },
+  { id: 'wlasne', name: 'Własne', keys: [['Youtube', 'i:d7e222c8d7ba'], ['MOZA Pit House', 'i:moza-pit-house'], ['BeamNG.drive', 'i:beamng-drive'], ['Dodaj', 'g:plus', 'empty']] },
+  { id: 'apki', name: 'Aplikacje', keys: [['Spotify', 'i:spotify', 'last'], ['Discord', 'i:discord'], ['Steam', 'i:steam'], ['Brave', 'i:brave'], ['Claude', 'i:claude'], ['VS Code', 'i:vscode'], ['Claude + Code', 'p:claude,vscode'],
+    ['OBS Studio', 'i:obs-studio'], ['Assetto Corsa', 'i:assetto-corsa'], ['Canva', 'i:canva']] },
+];
+function ico(ic) {
+  if (ic.startsWith('g:')) return `<span class="ico">${gl(ic.slice(2))}</span>`;
+  if (ic.startsWith('p:')) return `<span class="ico pair">${ic.slice(2).split(',').map(n => `<img src="ikony/${n}.png" alt="">`).join('')}</span>`;
+  return `<span class="ico"><img src="ikony/${ic.slice(2)}.png" alt=""></span>`;
+}
+const keyHtml = ([l, ic, f]) => `<div class="key${ic[0] !== 'g' ? ' app' : ''}${f === 'empty' ? ' empty' : ''}${f === 'mic' && micOff ? ' off' : ''}${f === 'last' ? ' last' : ''}${fire === l ? ' fire' : ''}">${f === 'mic' && micOff ? `<span class="ico">${MICOFF}</span>` : ico(ic)}<span class="lbl">${l}</span></div>`;
+const grp = (g, cols, more) => `<section class="grp"><h2>${g.name}${more ? `<span class="more">${more}</span>` : ''}</h2><div class="keys" style="--cols:${cols}">${g.keys.map(keyHtml).join('')}</div></section>`;
+document.getElementById('deck').innerHTML = `
+  <div class="top">
+    ${bat(HEAD, 13, 'Arctis Nova Pro', false)}
+    ${bat(MOUSE, 45, 'PRO X2', p.get('charge') === '1')}
+    ${micOff ? `<span class="pill off">${MICOFF}Mikrofon wyciszony</span>` : `<span class="pill">${gl('mic')}Mikrofon</span>`}
+    <span class="sp"></span>
+    <span class="tool" aria-label="Motyw">${SUN}</span><span class="tool" aria-label="Ustawienia">${SLIDERS}</span>
+  </div>
+  <div class="scroll">
+    <div class="line">${grp(G[0], 6)}</div>
+    <div class="line">${grp(G[1], 4)}${grp(G[2], 4)}</div>
+    <div class="line">${grp(G[3], 7, 'Jeszcze 3 niżej')}</div>
+  </div>`;
+</script>
+</body>
+</html>

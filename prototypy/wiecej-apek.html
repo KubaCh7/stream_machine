@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#141414">
+<link rel="preload" href="../web/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<title>Deck – prototyp: więcej aplikacji</title>
+<script>
+// PROTOTYP: udawany komputer. Nic nie jest wysylane, przyciski tylko blyskaja.
+window.PROTO_CFG = {"columns_landscape": 7, "columns_portrait": 3, "flash": true, "flash_unmute": false, "buttons": [{"group": "media", "label": "Poprzedni", "icon": "prev", "color": "#30d158", "state": "", "action": "key", "double": false, "repeat": false}, {"group": "media", "label": "Play / Pauza", "icon": "play_pause", "color": "#30d158", "state": "", "action": "key", "double": false, "repeat": false}, {"group": "media", "label": "Następny", "icon": "next", "color": "#30d158", "state": "", "action": "key", "double": false, "repeat": false}, {"group": "media", "label": "Ciszej", "icon": "vol_down", "color": "#0a84ff", "state": "", "action": "key", "double": false, "repeat": true}, {"group": "media", "label": "Głośniej", "icon": "vol_up", "color": "#0a84ff", "state": "", "action": "key", "double": false, "repeat": true}, {"group": "media", "label": "Wycisz PC", "icon": "mute", "color": "#ff453a", "state": "pcmute", "action": "key", "double": false, "repeat": false}, {"group": "akcje", "label": "Mikrofon", "icon": "mic", "color": "#5865f2", "state": "mic", "action": "key", "double": false, "repeat": false}, {"group": "akcje", "label": "Deafen", "icon": "headphones", "color": "#5865f2", "state": "deaf", "action": "key", "double": false, "repeat": false}, {"group": "akcje", "label": "Pulpit", "icon": "desktop", "color": "#64d2ff", "state": "", "action": "key", "double": false, "repeat": false}, {"group": "akcje", "label": "Zakończ", "icon": "endtask", "color": "#ff453a", "state": "", "action": "endtask", "double": true, "repeat": false}, {"group": "wlasne", "label": "Youtube", "icon": "fav:d7e222c8d7ba.png", "color": "#fb542b", "state": "", "action": "url", "double": false, "repeat": false, "url": "https://youtube.com", "private": false}, {"group": "wlasne", "label": "MOZA Pit House", "icon": "app:moza-pit-house", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "wlasne", "label": "BeamNG.drive", "icon": "app:beamng-drive", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "wlasne", "label": "Pusty", "icon": "plus", "color": "#64748b", "state": "", "action": "empty", "double": false, "repeat": false}, {"group": "apki", "label": "Spotify", "icon": "app:spotify", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "Discord", "icon": "app:discord", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "Steam", "icon": "app:steam", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "Brave", "icon": "app:brave", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "Claude", "icon": "app:claude", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "VS Code", "icon": "app:vscode", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "Claude + Code", "icon": ["app:claude", "app:vscode"], "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "OBS Studio", "icon": "app:obs-studio", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "Assetto Corsa", "icon": "app:assetto-corsa", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "AC EVO", "icon": "app:assetto-corsa-evo", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "Le Mans Ultimate", "icon": "app:le-mans-ultimate", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "Epic Games", "icon": "app:epic-games-launcher", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "Cyberpunk 2077", "icon": "app:cyberpunk-2077", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "Minecraft", "icon": "app:minecraft-launcher", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "Lunar Client", "icon": "app:lunar-client", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "Canva", "icon": "app:canva", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "Photoshop", "icon": "app:adobe-photoshop-2027", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "Edge", "icon": "app:microsoft-edge", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "Bambu Studio", "icon": "app:bambu-studio", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "G HUB", "icon": "app:lghub", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}, {"group": "apki", "label": "Proton VPN", "icon": "app:proton-vpn", "color": "#64748b", "state": "", "action": "open", "double": false, "repeat": false}]};
+(function () {
+  var st = { mic: false, deaf: false, pcmute: false };
+  var J = function (d) { return new Response(JSON.stringify(d), { status: 200, headers: { 'Content-Type': 'application/json' } }); };
+  window.fetch = function (u) {
+    u = String(u);
+    if (u.indexOf('/config') === 0) return Promise.resolve(J(PROTO_CFG));
+    if (u.indexOf('/poll') === 0) return Promise.resolve(J({ state: st, web: 'proto', config: 1 }));
+    if (u.indexOf('/state') === 0) return Promise.resolve(J(st));
+    if (u.indexOf('/press/') === 0) {
+      var b = PROTO_CFG.buttons[+u.split('/')[2]];
+      if (b && b.state) { st[b.state] = !st[b.state]; if (b.state === 'deaf') st.mic = st.deaf; }
+      return new Promise(function (r) { setTimeout(function () { r(J({ ok: true, state: st })); }, 50); });
+    }
+    if (u.indexOf('/apps') === 0) return Promise.resolve(J({ apps: [] }));
+    return Promise.resolve(J({ ok: true }));
+  };
+})();
+</script>
+<script>
+  // Motyw przed pierwszym rysowaniem (bez mrugniecia): zapisany wybor albo motyw systemu
+  (function () {
+    var t = localStorage.getItem('deck-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = t;
+    // Styl: "ledger" (Ledger Pro, domyslny) albo "hardware" (jak fizyczny stream deck)
+    document.documentElement.dataset.skin = localStorage.getItem('deck-skin') === 'hardware' ? 'hardware' : 'ledger';
+  })();
+</script>
+<style>
+  /*
+    Styl: Achromatic ledger (design-taste-frontend, seed 1759374557).
+    Rama bez koloru: atrament, szarosci, czarny jako akcja. Jedyny kolor (#1d5fbf) oznacza glowny
+    element danych: ostatnio uzyty przycisk. Zielony/czerwony tylko jako status polaczenia.
+    Arkusz rozdany z --keep type (seed 875501477): krój Manrope wybrany przez uzytkownika.
+    Na prosbe uzytkownika: bez panelu bocznego; jasny/ciemny motyw z przelacznikiem w naglowku.
+  */
+  @font-face { font-family: "Manrope"; font-weight: 200 800; font-display: swap;
+    src: url("../web/fonts/manrope-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Manrope"; font-weight: 200 800; font-display: swap;
+    src: url("../web/fonts/manrope-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+  :root {
+    --ground: #f2f4f7;      /* twarz: niebieskoszary "ledger" zamiast #f8f8f8 */
+    --surface: #ffffff;
+    --key: #f2f4f7;         /* klawisz: ton tla na bialym panelu */
+    --key-down: #e4e7ec;
+    --border: #e6e6e6;
+    --text: #0a0a0a;
+    --muted: #6b6b6b;
+    --accent: #141414;      /* jedyna "akcja": prawie czarny */
+    --hue: #1d5fbf;         /* glowny element danych: ostatnio uzyty przycisk */
+    --hue-on-dark: #6f9fe6;
+    --positive: #2e7d32;
+    --negative: #c4242a;
+    --side: #141414;        /* ciemny panel */
+    --side-raised: #1f1f1f;
+    --side-text: #f5f5f5;
+    --side-muted: #9a9a9a;
+    --on-accent: #ffffff;
+    --bad-bg: #fdeceb;      /* stan "wyciszony": czerwony sygnal statusu */
+    --bad-ink: #c4242a;
+    --overlay: rgba(242,244,247,.96);
+    --border-strong: #c9ced6;
+    --radius-card: 24px;    /* wszystko zaokraglone (prosba uzytkownika) */
+    --radius-control: 16px;
+    --radius-mark: 14px;
+    --gap: 12px;
+    --fs-title: 24px;
+    --fs-section: 16px;
+    --fs-body: 14px;
+    --fs-small: 12px;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  /* Dark mode: te same role, ciemne wartosci. Akcja odwraca sie na biala. */
+  :root[data-theme="dark"] {
+    --ground: #0b0c0e;
+    --surface: #141518;
+    --key: #1e2024;
+    --key-down: #2a2d32;
+    --border: #212327;
+    --text: #f2f3f5;
+    --muted: #8d929b;
+    --accent: #f2f3f5;
+    --on-accent: #0b0c0e;
+    --hue: #6f9fe6;
+    --side: #1b1c20;
+    --side-raised: #2a2c31;
+    --overlay: rgba(11,12,14,.96);
+    --border-strong: #3a3d44;
+    --bad-bg: #3a1618;
+    --bad-ink: #ff6b6b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { background: var(--ground); color: var(--text); font: 400 var(--fs-body)/1.4 "Manrope", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+
+  /* Uklad: same panele z przyciskami na calym ekranie. Jeden odstep (12px) poziomo i pionowo. */
+  #app { height: 100%; display: flex; flex-direction: column;
+    padding: max(var(--gap), env(safe-area-inset-top)) max(var(--gap), env(safe-area-inset-right))
+             max(var(--gap), env(safe-area-inset-bottom)) max(var(--gap), env(safe-area-inset-left)); }
+  #app > main { flex: 1; }
+  /* Tytul strony dla czytnikow ekranu (bez paska u gory) */
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Prawy rog naglowka pierwszego panelu: [Dodaj do ekranu] (tylko w Chrome) + przelacznik motywu */
+  .hdr-tools { margin: -5px -2px -5px auto; display: flex; align-items: center; gap: 6px; }
+  .hdr-tools [hidden] { display: none; }
+  .install { height: 28px; padding: 0 11px 0 8px; border: 0; border-radius: 999px; cursor: pointer;
+    background: var(--key); color: var(--text); font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1;
+    display: inline-flex; align-items: center; gap: 6px; transition: transform 160ms var(--ease-out), background-color 200ms ease; }
+  .install:active { transform: scale(0.94); background: var(--key-down); }
+  .install svg { width: 15px; height: 15px; flex: none; }
+  .install:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  /* Podpowiedz, gdy Chrome nie pozwala otworzyc okna instalacji */
+  #toast { position: fixed; left: 50%; bottom: 18px; z-index: 20; max-width: min(92vw, 420px); padding: 11px 16px; border-radius: 16px;
+    background: var(--accent); color: var(--on-accent); font-size: 13px; line-height: 1.45; text-align: center;
+    transform: translate(-50%, 12px); opacity: 0; pointer-events: none; transition: opacity 200ms ease, transform 200ms var(--ease-out); }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  /* Przelacznik motywu: maly okragly przycisk */
+  .theme { flex: none; width: 28px; height: 28px; border: 0; padding: 0; border-radius: 50%; cursor: pointer;
+    background: var(--key); color: var(--text); display: grid; place-items: center;
+    transition: transform 160ms var(--ease-out), background-color 200ms ease; }
+  .theme:active { transform: scale(0.9); background: var(--key-down); }
+  .theme svg { width: 16px; height: 16px; }
+  .theme:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+  /* Plotno: biale panele grup na tle; bez cieni */
+  /* Gdy miejsca jest za malo (np. pasek adresu Chrome), przyciski da sie przewinac zamiast sie zgniatac */
+  main { min-height: 0; display: flex; flex-direction: column; gap: var(--gap); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+  /* Panele rosna do pelnej wysokosci (bez pustego pasa na duzym ekranie); klawisze centrowane w pionie */
+  /* Linia = jeden rzad paneli (w poziomie male grupy stoja obok siebie, np. Skroty + Wlasne) */
+  .line { display: flex; gap: var(--gap); flex: 1 0 auto; min-width: 0; }
+  main.measuring > .line { flex: none; }
+  .line > .panel { min-width: 0; }
+  .panel .keys { margin: auto 0; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
+    padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .panel header { display: flex; align-items: center; gap: 8px; height: 18px; }
+  .panel h2 { margin: 0; font-size: var(--fs-body); font-weight: 600; }
+  .panel .count { font-size: 13px; color: var(--muted); }
+  .keys { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--kg, 8px); }
+
+  .key { --w: calc((100% - (var(--cols) - 1) * var(--kg, 8px)) / var(--cols));
+    position: relative; flex: none; width: var(--w); -webkit-touch-callout: none; height: var(--kh, 64px); /* --kh liczy JS (dziala tez w starym Chrome) */
+    border: 0; margin: 0; padding: 6px 4px; border-radius: var(--radius-control); background: var(--key); color: var(--text);
+    font: inherit; cursor: pointer; outline: none; touch-action: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    transition: transform 160ms var(--ease-out), background-color 220ms ease, color 220ms ease; }
+  /* Ikona rosnie z kafelkiem: 24-44px */
+  .key .ico { width: var(--ico, 26px); height: var(--ico, 26px); }
+  .key .ico.app { width: var(--ico-app, 28px); height: var(--ico-app, 28px); }
+  .key.down { transform: scale(0.96); background: var(--key-down); transition-duration: 90ms; }
+  .key.fire { background: var(--accent); color: var(--on-accent); transition-duration: 40ms; }
+  .key.err { background: var(--negative); color: #fff; transition-duration: 40ms; }
+  .key:focus-visible { box-shadow: 0 0 0 2px var(--text); } /* taste-skill-ignore: obwodka fokusa z klawiatury, nie cien */
+  /* Stan wlaczony (wyciszony mikrofon / deafen / PC): czerwony klawisz, ikona przekreslona */
+  .key.on { background: var(--bad-bg); color: var(--bad-ink); }
+  .key.on.down { background: var(--bad-bg); }
+  .key.on:not([data-state="pcmute"]) .ico::after { content: ""; position: absolute; left: 50%; top: 50%; width: 125%; height: 2.5px;
+    border-radius: 2px; background: var(--bad-ink); transform: translate(-50%, -50%) rotate(-45deg);
+    box-shadow: 0 0 0 2px var(--bad-bg); } /* taste-skill-ignore: obwodka odcina kreske od ikony, nie cien */
+
+  /* Zakoncz: przy przytrzymaniu klawisz zapelnia sie na czerwono przez 5 s (potem zamyka wszystkie apki) */
+  .key.endtask { overflow: hidden; }
+  .key.endtask::before { content: ""; position: absolute; inset: 0; background: var(--bad-bg); pointer-events: none;
+    transform: scaleX(0); transform-origin: left; transition: transform 150ms var(--ease-out); }
+  .key.endtask.holding::before { transform: scaleX(1); transition: transform 5s linear; }
+  .key.endtask > * { position: relative; }
+  .key.endtask.holding { color: var(--bad-ink); }
+  /* Uzbrojony po pierwszym stuknieciu (przyciski "double"): czerwona ramka, czeka na drugie */
+  .key.armed { color: var(--bad-ink); box-shadow: inset 0 0 0 2px var(--bad-ink); } /* taste-skill-ignore: obrys stanu, nie cien */
+  /* Ikona strony (favicon) troche mniejsza i zaokraglona, zeby pasowala do ikon aplikacji */
+  .ico.fav img { border-radius: 22%; }
+  /* Dlugie podpisy (np. "Claude + Code") odrobine mniejsze, zeby miescily sie w wezszych klawiszach */
+  .lbl.long { font-size: calc(var(--lbl, 13px) - 1.5px); letter-spacing: -0.025em; }
+  /* Puste miejsce na wlasny przycisk: przerywana ramka, przytlumione */
+  .key.empty { background: transparent; color: var(--muted); border: 1.5px dashed var(--border-strong); }
+  .key.empty.down { background: var(--key); }
+  /* Wlasny przycisk bez ustawionego adresu: przytlumiony podpis */
+  .key.unset .lbl { color: var(--muted); }
+
+  /* Okienko edycji wlasnego przycisku */
+  #editor { position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; align-items: flex-start;
+    padding: 12px; background: var(--overlay); overflow-y: auto; }
+  #editor[hidden] { display: none; }
+  #editor form { width: min(440px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
+    padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  #editor h2 { margin: 0 0 2px; font-size: 16px; font-weight: 700; }
+  #editor .fields { display: grid; gap: 10px; }
+  /* Lezacy telefon: pola obok siebie, ciasniej - zeby formularz zmiescil sie nad klawiatura */
+  @media (orientation: landscape) and (max-height: 520px) {
+    #editor form { width: min(640px, 100%); padding: 12px 14px; gap: 8px; }
+    #editor .fields { grid-template-columns: 3fr 2fr; }
+    #editor .err { min-height: 0; }
+  }
+  #editor label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  #editor label i { font-style: normal; font-weight: 500; }
+  #editor input[type=url], #editor input[type=text] { height: 44px; border: 0; border-radius: 14px; padding: 0 14px;
+    background: var(--key); color: var(--text); font-family: inherit; font-size: 16px; font-weight: 500; outline: none;
+    user-select: text; -webkit-user-select: text; }
+  #editor input:focus-visible { box-shadow: 0 0 0 2px var(--text); } /* taste-skill-ignore: obwodka fokusa pola */
+  #editor .chk { flex-direction: row; align-items: center; gap: 10px; color: var(--text); font-weight: 600; }
+  #editor .chk input { width: 20px; height: 20px; accent-color: var(--accent); }
+  #editor .err { margin: 0; min-height: 18px; font-size: 13px; color: var(--bad-ink); }
+  #editor .acts { display: flex; gap: 8px; }
+  #editor .acts .sp { flex: 1; }
+  #editor button { height: 40px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer; font-family: inherit;
+    font-size: 14px; font-weight: 600; background: var(--key); color: var(--text); }
+  #editor button.primary { background: var(--accent); color: var(--on-accent); }
+  #editor button.danger { background: transparent; color: var(--bad-ink); padding: 0 6px; }
+  #editor button:active { transform: scale(0.96); }
+  /* Zakladki Strona / Aplikacja i lista apek z komputera */
+  #editor .tabs { display: flex; gap: 4px; padding: 3px; border-radius: 14px; background: var(--key); }
+  #editor .tabs button { flex: 1; height: 34px; border-radius: 11px; background: transparent; color: var(--muted); }
+  #editor .tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); }
+  #edApp { display: flex; flex-direction: column; gap: 8px; }
+  #edApp[hidden], #edPage[hidden], #editor button[hidden] { display: none; }
+  #edList { max-height: 42vh; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; -webkit-overflow-scrolling: touch; }
+  #editor #edList button { flex: none; height: 44px; border-radius: 12px; background: transparent; text-align: left; padding: 0 12px;
+    font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #editor #edList button:active { background: var(--key); }
+  #edList p { margin: 10px 12px; font-size: 13px; color: var(--muted); }
+
+  /* Ostatnio uzyty przycisk: kropka w jedynym kolorze */
+  .key.recent::after { content: ""; position: absolute; top: 10px; right: 11px; width: 6px; height: 6px; border-radius: 50%; background: var(--hue); }
+
+  .ico { width: 26px; height: 26px; flex: none; display: grid; place-items: center; position: relative; }
+  .ico svg { width: 100%; height: 100%; display: block; }
+  .ico img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .ico.pair img { position: absolute; width: 74%; height: 74%; }
+  .ico.pair img:first-child { left: 0; top: 0; }
+  .ico.pair img:last-child { right: 0; bottom: 0; }
+  .lbl { flex: none; font-size: var(--lbl, 13px); font-weight: 600; letter-spacing: -0.015em; max-width: 100%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  #status { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    background: var(--overlay); color: var(--text); text-align: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity 200ms ease; }
+  #status.show { opacity: 1; pointer-events: auto; }
+  #status b { font-size: 18px; }
+  #status span { color: var(--muted); }
+
+  /* Lezacy telefon (niska wysokosc): ciasniejsze panele, zeby ikona i podpis zmiescily sie w klawiszu */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .panel { padding: 7px 10px 10px; gap: 5px; }
+    .panel header { height: 16px; }
+    .panel h2 { font-size: 13px; }
+    .key { padding: 3px 2px; gap: 3px; }
+  }
+
+  /* ================= STYL 1: LEDGER PRO (domyslny) =================
+     Bez ramek paneli: grupy oddziela odstep i maly tytul. Klawisze z delikatna gorna krawedzia. */
+  :root[data-skin="ledger"] { --ground: #eef0f3; --key: #ffffff; --key-down: #e9ecf0; --muted: #6b7280;
+    --key-bg: #ffffff; --key-line: #e1e4e9; --key-top: #e1e4e9; --key-bottom: #d3d7de; }
+  :root[data-skin="ledger"][data-theme="dark"] { --ground: #09090b; --key: #17171b; --key-down: #222227; --muted: #a1a1aa;
+    --key-bg: #151518; --key-line: #1f1f22; --key-top: #29292c; --key-bottom: #1c1c1f;
+    --bad-bg: #2a1214; }
+  [data-skin="ledger"], [data-skin="hardware"] { --gap: 16px; }
+  [data-skin="ledger"] main { gap: 14px; }
+  [data-skin="ledger"] .line { gap: 14px; }
+  [data-skin="ledger"] .panel { background: transparent; border: 0; padding: 0; gap: 8px; border-radius: 0; }
+  [data-skin="ledger"] .panel h2 { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  [data-skin="ledger"] .panel .count { opacity: .55; font-size: 12px; }
+  [data-skin="ledger"] .key { background: var(--key-bg); border: 1px solid var(--key-line); border-top-color: var(--key-top);
+    border-bottom-color: var(--key-bottom); border-radius: 18px; }   /* krawedz klawisza ramka (nie cieniem) */
+  [data-skin="ledger"] .key .lbl { color: var(--muted); }
+  [data-skin="ledger"] .key.down { background: var(--key-down); }
+  [data-skin="ledger"] .key.fire { background: var(--accent); }
+  [data-skin="ledger"] .key.fire .lbl, [data-skin="ledger"] .key.on .lbl, [data-skin="ledger"] .key.armed .lbl { color: inherit; }
+  [data-skin="ledger"] .key.on { background: var(--bad-bg); border-color: #f2c4c2; }
+  [data-skin="ledger"][data-theme="dark"] .key.on { border-color: #5c1d22; }
+  [data-skin="ledger"] .key.empty { background: transparent; border: 1.5px dashed var(--border-strong); }
+
+  /* ================= STYL 2: HARDWARE =================
+     Jak fizyczny stream deck: wypukle klawisze w kolorach grup (--k1/--k2 liczy JS - stary Chrome nie zna color-mix). */
+  :root[data-skin="hardware"] { --ground: #d9dce2; --muted: #5b616b; --hw-edge: #9aa1ab; --hw-app1: #ffffff; --hw-app2: #e9ecf0; --hw-app-ink: #111318; }
+  :root[data-skin="hardware"][data-theme="dark"] { --ground: #0a0b0d; --muted: #6b7280; --hw-edge: #050506; --hw-app1: #24262c; --hw-app2: #121317; --hw-app-ink: #ffffff; }
+  [data-skin="hardware"] body { background: radial-gradient(120% 90% at 50% 0%, #f1f3f6, var(--ground) 70%); } /* taste-skill-ignore: styl wybrany przez uzytkownika (Ledger Pro / Hardware) */
+  [data-skin="hardware"][data-theme="dark"] body { background: radial-gradient(120% 90% at 50% 0%, #1d1f24, var(--ground) 70%); } /* taste-skill-ignore: styl wybrany przez uzytkownika (Ledger Pro / Hardware) */
+  [data-skin="hardware"] main { gap: 12px; }
+  [data-skin="hardware"] .line { gap: 18px; }
+  [data-skin="hardware"] .panel { background: transparent; border: 0; padding: 0; gap: 7px; border-radius: 0; }
+  [data-skin="hardware"] .panel h2 { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  [data-skin="hardware"] .panel .count { display: none; }
+  [data-skin="hardware"] { --kg: 10px; }
+  [data-skin="hardware"] .key { --k1: var(--k1l); --k2: var(--k2l); }
+  [data-skin="hardware"][data-theme="dark"] .key { --k1: var(--k1d); --k2: var(--k2d); }
+  [data-skin="hardware"] .key { color: #fff; border-radius: 14px; background: linear-gradient(160deg, var(--k1), var(--k2)); /* taste-skill-ignore: styl wybrany przez uzytkownika (Ledger Pro / Hardware) */
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -3px 0 rgba(0,0,0,.3), 0 3px 0 var(--hw-edge), 0 6px 12px rgba(0,0,0,.28); } /* taste-skill-ignore: wypukly klawisz to cala idea stylu */
+  [data-skin="hardware"] .key .lbl { color: rgba(255,255,255,.88); font-weight: 700; }
+  [data-skin="hardware"] .key.appkey { background: linear-gradient(160deg, var(--hw-app1), var(--hw-app2)); color: var(--hw-app-ink); } /* taste-skill-ignore: styl wybrany przez uzytkownika (Ledger Pro / Hardware) */
+  [data-skin="hardware"] .key.appkey .lbl { color: var(--hw-app-ink); opacity: .85; }
+  [data-skin="hardware"] .key .ico svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); } /* taste-skill-ignore: styl wybrany przez uzytkownika (Ledger Pro / Hardware) */
+  [data-skin="hardware"] .key.down { transform: translateY(2px) scale(0.98); background: linear-gradient(160deg, var(--k1), var(--k2)); /* taste-skill-ignore: styl wybrany przez uzytkownika (Ledger Pro / Hardware) */
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 1px 0 var(--hw-edge), 0 2px 4px rgba(0,0,0,.25); } /* taste-skill-ignore: styl wybrany przez uzytkownika (Ledger Pro / Hardware) */
+  [data-skin="hardware"] .key.appkey.down { background: linear-gradient(160deg, var(--hw-app1), var(--hw-app2)); } /* taste-skill-ignore: styl wybrany przez uzytkownika (Ledger Pro / Hardware) */
+  [data-skin="hardware"] .key.fire { filter: brightness(1.45); }
+  [data-skin="hardware"] .key.err { background: #c4242a; }
+  [data-skin="hardware"] .key.on { background: linear-gradient(160deg, #e03a3a, #7a1010); color: #fff; } /* taste-skill-ignore: styl wybrany przez uzytkownika (Ledger Pro / Hardware) */
+  [data-skin="hardware"] .key.on .lbl { color: #fff; }
+  [data-skin="hardware"] .key.on:not([data-state="pcmute"]) .ico::after { background: #fff; box-shadow: 0 0 0 2px #a51c1c; } /* taste-skill-ignore: styl wybrany przez uzytkownika (Ledger Pro / Hardware) */
+  [data-skin="hardware"] .key.recent::after { top: 8px; right: 9px; background: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.25); } /* taste-skill-ignore: styl wybrany przez uzytkownika (Ledger Pro / Hardware) */
+  [data-skin="hardware"] .key.armed { box-shadow: inset 0 0 0 2.5px #ff5a5a, 0 3px 0 var(--hw-edge); color: #fff; } /* taste-skill-ignore: styl wybrany przez uzytkownika (Ledger Pro / Hardware) */
+  [data-skin="hardware"] .key.endtask::before { background: rgba(255,70,70,.55); }
+  [data-skin="hardware"] .key.empty { background: transparent; box-shadow: none; color: var(--muted); } /* taste-skill-ignore: styl wybrany przez uzytkownika (Ledger Pro / Hardware) */
+  [data-skin="hardware"] .key.empty .lbl { color: var(--muted); }
+  [data-skin="hardware"] .key.unset .lbl { color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) { .key, .key.down { transition: background-color 120ms ease, color 120ms ease; transform: none; } }
+
+  /* ===== PROTOTYP: wiecej aplikacji ===== */
+  .proto-sw { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--key); }
+  .proto-sw button { height: 24px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--muted);
+    font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .proto-sw button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+  :root[data-theme="dark"] .proto-sw button[aria-pressed="true"] { background: var(--text); color: var(--ground); }
+  #install { display: none !important; }
+
+  /* Dok: same ikony, bez podpisow, nizsze klawisze -> 10-11 apek w rzedzie */
+  .keys.dock .key { height: calc(var(--kh, 64px) * 0.72); padding: 4px; }
+  .keys.dock .key .lbl { display: none; }
+  .keys.dock .key .ico.app { width: calc(var(--kh, 64px) * 0.44); height: calc(var(--kh, 64px) * 0.44); }
+
+  /* Strony: rzad apek przesuwany palcem w bok, kropki w naglowku */
+  .keys.pages { flex-wrap: nowrap; justify-content: flex-start; gap: 0; overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .keys.pages::-webkit-scrollbar { display: none; }
+  .keys.pages .page { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: flex; flex-wrap: wrap; gap: var(--kg, 8px); }
+  .keys.pages .key { touch-action: pan-x; }
+  .dots { display: flex; gap: 2px; margin-left: auto; }
+  .dots button { width: 22px; height: 18px; border: 0; padding: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
+  .dots button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--border-strong); transition: background-color 160ms ease, width 160ms var(--ease-out); }
+  .dots button[aria-current="true"]::before { width: 16px; border-radius: 4px; background: var(--text); }
+
+  /* Szuflada: "Wszystkie" otwiera pelny ekran ze wszystkimi apkami */
+  .key.all .ico { color: var(--muted); }
+  #drawer { position: fixed; inset: 0; z-index: 25; background: var(--ground); display: flex; flex-direction: column; gap: 10px;
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
+    opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity 180ms ease, transform 220ms var(--ease-out); }
+  #drawer.open { opacity: 1; transform: none; pointer-events: auto; }
+  #drawer header { display: flex; align-items: center; gap: 8px; height: 30px; }
+  #drawer h2 { margin: 0; font-size: var(--fs-body, 15px); font-weight: 600; }
+  #drawer .count { font-size: 13px; color: var(--muted); }
+  #drawer .x { margin-left: auto; height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--key); color: var(--text);
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  #drawer .panel { flex: 1; overflow-y: auto; }
+  #drawer .keys { margin: 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1 class="sr">Deck</h1>
+  <main id="deck" aria-label="Przyciski"></main>
+</div>
+<div class="hdr-tools" id="hdrTools">
+  <button class="install" id="install" type="button" hidden></button>
+  <button class="theme" id="skin" type="button" aria-label="Zmień styl"></button>
+  <button class="theme" id="theme" type="button" aria-label="Przełącz motyw"></button>
+</div>
+<div id="editor" hidden>
+  <form id="edForm" autocomplete="off">
+    <h2 id="edTitle">Własny przycisk</h2>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabUrl" aria-selected="true">Strona</button>
+      <button type="button" role="tab" id="tabApp" aria-selected="false">Aplikacja</button>
+    </div>
+    <div id="edPage">
+      <div class="fields">
+        <label><span>Adres strony</span><input id="edUrl" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="np. youtube.com"></label>
+        <label><span>Nazwa <i>(opcjonalnie)</i></span><input id="edLabel" type="text" maxlength="24" placeholder="np. YouTube"></label>
+      </div>
+      <label class="chk" style="margin-top:10px"><input id="edPriv" type="checkbox" checked> Okno prywatne w Brave</label>
+    </div>
+    <div id="edApp" hidden>
+      <input id="edFind" type="text" autocapitalize="off" spellcheck="false" placeholder="Szukaj, np. Spotify" aria-label="Szukaj aplikacji">
+      <div id="edList" role="list"></div>
+    </div>
+    <p class="err" id="edErr"></p>
+    <div class="acts">
+      <button type="button" class="danger" id="edClear">Usuń</button><span class="sp"></span>
+      <button type="button" id="edCancel">Anuluj</button>
+      <button type="submit" class="primary" id="edSave">Zapisz</button>
+    </div>
+  </form>
+</div>
+<div id="toast" role="status">W Chrome stuknij <b>⋮</b> (prawy górny róg) → <b>Dodaj do ekranu głównego</b>.</div>
+<div id="status" role="status"><b>Brak połączenia z komputerem</b><span>Sprawdź kabel USB. Ponawiam co 3 sekundy.</span></div>
+
+<script>
+// Ikony akcji: Phosphor Icons (duotone), MIT License, (c) 2023 Phosphor Icons - phosphoricons.com. viewBox 0 0 256 256.
+const GLYPHS = {
+  play_pause: '<path d="M132.37,134.59,44.18,190.74A7.91,7.91,0,0,1,32,184.15V71.85a7.91,7.91,0,0,1,12.18-6.59l88.19,56.15A7.8,7.8,0,0,1,132.37,134.59Z" opacity="0.2"/><path d="M184,64V192a8,8,0,0,1-16,0V64a8,8,0,0,1,16,0Zm40-8a8,8,0,0,0-8,8V192a8,8,0,0,0,16,0V64A8,8,0,0,0,224,56Zm-80,72a15.76,15.76,0,0,1-7.33,13.34L48.48,197.49A15.91,15.91,0,0,1,24,184.15V71.85A15.91,15.91,0,0,1,48.48,58.51l88.19,56.15A15.76,15.76,0,0,1,144,128Zm-16.18,0L40,72.08V183.93Z"/>',
+  prev: '<path d="M200,47.88V208.12a8,8,0,0,1-12.19,6.65L59.7,134.65a7.83,7.83,0,0,1,0-13.3L187.81,41.23A8,8,0,0,1,200,47.88Z" opacity="0.2"/><path d="M199.81,34a16,16,0,0,0-16.24.43L64,109.23V40a8,8,0,0,0-16,0V216a8,8,0,0,0,16,0V146.77l119.57,74.78A15.95,15.95,0,0,0,208,208.12V47.88A15.86,15.86,0,0,0,199.81,34ZM192,208,64.16,128,192,48.07Z"/>',
+  next: '<path d="M196.3,134.65,68.19,214.77A8,8,0,0,1,56,208.12V47.88a8,8,0,0,1,12.19-6.65L196.3,121.35A7.83,7.83,0,0,1,196.3,134.65Z" opacity="0.2"/><path d="M200,32a8,8,0,0,0-8,8v69.23L72.43,34.45A15.95,15.95,0,0,0,48,47.88V208.12a16,16,0,0,0,24.43,13.43L192,146.77V216a8,8,0,0,0,16,0V40A8,8,0,0,0,200,32ZM64,207.93V48.05l127.84,80Z"/>',
+  vol_down: '<path d="M80,88v80H32a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8Z" opacity="0.2"/><path d="M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55ZM208,128a39.93,39.93,0,0,1-10,26.46,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,1,1,12-10.58A40,40,0,0,1,208,128Z"/>',
+  vol_up: '<path d="M80,88v80H32a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8Z" opacity="0.2"/><path d="M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55Zm54-106.08a40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,0,1,12-10.58ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z"/>',
+  mute: '<path d="M80,88v80H32a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8Z" opacity="0.2"/><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L73.55,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V175.09l42.08,46.29a8,8,0,1,0,11.84-10.76ZM32,96H72v64H32ZM144,207.64,88,164.09V95.89l56,61.6Zm42-63.77a24,24,0,0,0,0-31.72,8,8,0,1,1,12-10.57,40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.59Zm-80.16-76a8,8,0,0,1,1.4-11.23l39.85-31A8,8,0,0,1,160,32v74.83a8,8,0,0,1-16,0V48.36l-26.94,21A8,8,0,0,1,105.84,67.91ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z"/>',
+  mic: '<path d="M168,64v64a40,40,0,0,1-40,40h0a40,40,0,0,1-40-40V64a40,40,0,0,1,40-40h0A40,40,0,0,1,168,64Z" opacity="0.2"/><path d="M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm40,143.6V240a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,48,128a8,8,0,0,1,16,0,64,64,0,0,0,128,0,8,8,0,0,1,16,0A80.11,80.11,0,0,1,136,207.6Z"/>',
+  headphones: '<path d="M80,144v40a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V128H64A16,16,0,0,1,80,144Zm112-16a16,16,0,0,0-16,16v40a16,16,0,0,0,16,16h16a16,16,0,0,0,16-16V128Z" opacity="0.2"/><path d="M201.89,54.66A104.08,104.08,0,0,0,24,128v56a24,24,0,0,0,24,24H64a24,24,0,0,0,24-24V144a24,24,0,0,0-24-24H40.36A88,88,0,0,1,128,40h.67a87.71,87.71,0,0,1,87,80H192a24,24,0,0,0-24,24v40a24,24,0,0,0,24,24h16a24,24,0,0,0,24-24V128A103.41,103.41,0,0,0,201.89,54.66ZM64,136a8,8,0,0,1,8,8v40a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V136Zm152,48a8,8,0,0,1-8,8H192a8,8,0,0,1-8-8V144a8,8,0,0,1,8-8h24Z"/>',
+  desktop: '<path d="M224,64V176a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V64A16,16,0,0,1,48,48H208A16,16,0,0,1,224,64Z" opacity="0.2"/><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8Zm-48,48a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224Z"/>',
+  lock: '<path d="M216,96V208a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8H208A8,8,0,0,1,216,96Z" opacity="0.2"/><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"/>',
+};
+const DOUBLE_MS = 700;   // ile czasu na drugie stukniecie przy przyciskach "double"
+const TITLES = { media:'Muzyka i dźwięk', akcje: 'Skróty', wlasne: 'Własne', apki: 'Aplikacje' };
+// Phosphor duotone: globe, plus-circle
+GLYPHS.globe = '<path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M128,24h0A104,104,0,1,0,232,128,104.12,104.12,0,0,0,128,24Zm88,104a87.61,87.61,0,0,1-3.33,24H174.16a157.44,157.44,0,0,0,0-48h38.51A87.61,87.61,0,0,1,216,128ZM102,168H154a115.11,115.11,0,0,1-26,45A115.27,115.27,0,0,1,102,168Zm-3.9-16a140.84,140.84,0,0,1,0-48h59.88a140.84,140.84,0,0,1,0,48ZM40,128a87.61,87.61,0,0,1,3.33-24H81.84a157.44,157.44,0,0,0,0,48H43.33A87.61,87.61,0,0,1,40,128ZM154,88H102a115.11,115.11,0,0,1,26-45A115.27,115.27,0,0,1,154,88Zm52.33,0H170.71a135.28,135.28,0,0,0-22.3-45.6A88.29,88.29,0,0,1,206.37,88ZM107.59,42.4A135.28,135.28,0,0,0,85.29,88H49.63A88.29,88.29,0,0,1,107.59,42.4ZM49.63,168H85.29a135.28,135.28,0,0,0,22.3,45.6A88.29,88.29,0,0,1,49.63,168Zm98.78,45.6a135.28,135.28,0,0,0,22.3-45.6h35.66A88.29,88.29,0,0,1,148.41,213.6Z"/>';
+GLYPHS.endtask = '<path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/>'; // Phosphor x-circle
+GLYPHS.plus ='<path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm48-88a8,8,0,0,1-8,8H136v32a8,8,0,0,1-16,0V136H88a8,8,0,0,1,0-16h32V88a8,8,0,0,1,16,0v32h32A8,8,0,0,1,176,128Z"/>';
+
+// Przelacznik motywu (Phosphor duotone: sun, moon)
+const SUN = '<path d="M184,128a56,56,0,1,1-56-56A56,56,0,0,1,184,128Z" opacity="0.2"/><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/>';
+const MOON = '<path d="M227.89,147.89A96,96,0,1,1,108.11,28.11,96.09,96.09,0,0,0,227.89,147.89Z" opacity="0.2"/><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/>';
+const themeBtn = document.getElementById('theme');
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  // W ciemnym pokazujemy slonce (przejdz na jasny), w jasnym ksiezyc
+  themeBtn.innerHTML = `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${t === 'dark' ? SUN : MOON}</svg>`;
+  themeBtn.setAttribute('aria-label', t === 'dark' ? 'Włącz jasny motyw' : 'Włącz ciemny motyw');
+  document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#0b0c0e' : '#141414';
+}
+applyTheme(document.documentElement.dataset.theme);
+themeBtn.addEventListener('click', () => {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('deck-theme', t); applyTheme(t);
+});
+
+// Przelacznik stylu: Ledger Pro <-> Hardware (Phosphor duotone: squares-four, keyboard)
+const SQUARES = '<path d="M112,56v48a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8h48A8,8,0,0,1,112,56Zm88-8H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V56A8,8,0,0,0,200,48Zm-96,96H56a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,104,144Zm96,0H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,200,144Z" opacity="0.2"/><path d="M200,136H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48ZM104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Z"/>';
+const KEYBOARD = '<path d="M232,64V192a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H224A8,8,0,0,1,232,64Z" opacity="0.2"/><path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,144H32V64H224V192Zm-16-64a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,128Zm0-32a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,96ZM72,160a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16h8A8,8,0,0,1,72,160Zm96,0a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,160Zm40,0a8,8,0,0,1-8,8h-8a8,8,0,0,1,0-16h8A8,8,0,0,1,208,160Z"/>';
+const skinBtn = document.getElementById('skin');
+function applySkin(s) {
+  document.documentElement.dataset.skin = s;
+  // pokazujemy styl, na ktory przelaczy klikniecie
+  skinBtn.innerHTML = `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${s === 'hardware' ? SQUARES : KEYBOARD}</svg>`;
+  skinBtn.setAttribute('aria-label', s === 'hardware' ? 'Styl: Hardware (zmień na Ledger Pro)' : 'Styl: Ledger Pro (zmień na Hardware)');
+}
+applySkin(document.documentElement.dataset.skin);
+skinBtn.addEventListener('click', () => {
+  const s = document.documentElement.dataset.skin === 'hardware' ? 'ledger' : 'hardware';
+  localStorage.setItem('deck-skin', s); applySkin(s);
+  if (typeof layout === 'function') layout();            // inne odstepy -> przelicz rozmiary klawiszy
+});
+
+// Kolory klawiszy w stylu Hardware (zamiast color-mix, ktorego nie zna Chrome 97)
+function hexRgb(h) { h = String(h || '#64748b').replace('#', ''); if (h.length === 3) h = h.replace(/./g, c => c + c);
+  const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function mix(a, b, t) { const A = hexRgb(a), B = hexRgb(b); return `rgb(${A.map((v, i) => Math.round(v * t + B[i] * (1 - t))).join(',')})`; }
+
+const deck = document.getElementById('deck');
+const statusEl = document.getElementById('status');
+// Stale odwolanie: po deck.innerHTML = '' element jest odpiety i getElementById by go nie znalazl
+const hdrTools = document.getElementById('hdrTools');
+let cfg = null, recent = -1;
+
+function img(name) {
+  const el = document.createElement('img');
+  el.src = 'ikony/' + encodeURIComponent(name) + '.png'; el.alt = ''; el.draggable = false; el.decoding = 'async';
+  return el;
+}
+function renderIcon(icon) {
+  const box = document.createElement('span');
+  const list = Array.isArray(icon) ? icon : [icon];
+  if (list.length > 1) { box.className = 'ico app pair'; list.slice(0, 2).forEach(i => box.appendChild(img(String(i).replace(/^app:/, '')))); }
+  else if (String(icon).startsWith('app:')) { box.className = 'ico app'; box.appendChild(img(String(icon).slice(4))); }
+  else if (String(icon).startsWith('fav:')) {            // ikona strony (pobrana z niej przez serwer)
+    box.className = 'ico app fav';
+    const el = document.createElement('img'); el.src = 'ikony/' + encodeURIComponent(String(icon).slice(4)); el.alt = ''; el.draggable = false;
+    el.onerror = () => { box.className = 'ico'; box.innerHTML = `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${GLYPHS.globe}</svg>`; };
+    box.appendChild(el);
+  }
+  else if (GLYPHS[icon]) { box.className = 'ico'; box.innerHTML = `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${GLYPHS[icon]}</svg>`; }
+  else { box.className = 'ico'; box.textContent = icon || ''; }
+  return box;
+}
+
+// Wcisniecie przy dotknieciu, akcja dopiero przy puszczeniu palca NA przycisku
+function makeKey(b, i) {
+  const el = document.createElement('button');
+  el.className = 'key' + (i === recent ? ' recent' : ''); el.type = 'button'; el.dataset.i = i;
+  el.setAttribute('aria-label', b.label);
+  // Wlasne przyciski: puste miejsce albo strona bez adresu -> stukniecie otwiera edycje; przytrzymanie zawsze
+  const editable = b.action === 'url' || b.action === 'empty' || (b.action === 'open' && b.mine);
+  const needsSetup = b.action === 'empty' || (b.action === 'url' && !b.url);
+  if (b.action === 'empty') el.classList.add('empty');
+  if (b.action === 'url' && !b.url) el.classList.add('unset');
+  const endtask = b.action === 'endtask';
+  if (endtask) el.classList.add('endtask');
+  // Hardware: klawisze akcji w kolorze grupy, aplikacje/strony na neutralnym tle
+  const ic = Array.isArray(b.icon) ? 'app:' : String(b.icon || '');
+  if (ic.startsWith('app:') || ic.startsWith('fav:')) el.classList.add('appkey');
+  const c = b.color || '#64748b';
+  el.style.setProperty('--k1d', mix(c, '#0b0c0f', 0.55)); el.style.setProperty('--k2d', mix(c, '#07080a', 0.22));
+  el.style.setProperty('--k1l', mix(c, '#ffffff', 0.92)); el.style.setProperty('--k2l', mix(c, '#000000', 0.78));
+  if (b.state) { el.dataset.state = b.state; el.classList.toggle('on', !!state[b.state]); el.setAttribute('aria-pressed', !!state[b.state]); }
+  el.appendChild(renderIcon(b.icon));
+  const l = document.createElement('span'); l.className = 'lbl' + (b.label.length > 11 ? ' long' : ''); l.textContent = b.label; el.appendChild(l);
+  const inside = e => { const r = el.getBoundingClientRect();
+    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
+  // Przytrzymanie (0,65 s) na Mikrofonie/Deafenie: popraw wskaznik bez wysylania klawisza
+  let hold = null, held = false, repeating = false;
+  const cancelHold = () => { clearTimeout(hold); hold = null; repeating = false; el.classList.remove('holding'); };
+  // "repeat" (glosnosc, utwory): po 0,38 s przytrzymania przycisk powtarza sie, dopoki trzymasz palec
+  const repeatLoop = async () => {
+    held = true; repeating = true;
+    let first = true;
+    while (repeating) {
+      await press(i, el, b, !first); first = false;
+      if (repeating) { el.classList.add('down'); await new Promise(r => setTimeout(r, 90)); }
+    }
+  };
+  let t0 = 0;
+  el.addEventListener('pointerdown', e => {
+    el.setPointerCapture(e.pointerId); el.classList.remove('fire', 'err'); el.classList.add('down'); held = false; t0 = Date.now();
+    if (b.repeat && !b.state && !editable && !endtask) hold = setTimeout(repeatLoop, 380);
+    if (b.state === 'mic' || b.state === 'deaf') hold = setTimeout(() => { held = true; el.classList.remove('down'); fixState(b.state); }, 650);
+    if (editable) hold = setTimeout(() => { held = true; el.classList.remove('down'); if (navigator.vibrate) navigator.vibrate(20); openEditor(i, b); }, 650);
+    // Zakoncz: przytrzymanie 5 s (pasek sie zapelnia) -> zamknij wszystkie aplikacje
+    if (endtask) {
+      el.classList.add('holding');
+      hold = setTimeout(() => { held = true; el.classList.remove('down', 'holding'); closeAll(i, el); }, 5000);
+    }
+  });
+  // "double": dziala dopiero przy drugim szybkim stuknieciu (pierwsze tylko uzbraja, np. Zakoncz)
+  let armedAt = 0, armTimer = null;
+  const activate = () => {
+    if (needsSetup) return openEditor(i, b);
+    if (b.double && Date.now() - armedAt > DOUBLE_MS) {
+      armedAt = Date.now(); el.classList.add('armed'); l.textContent = 'Jeszcze raz';
+      if (navigator.vibrate) navigator.vibrate(8);
+      clearTimeout(armTimer); armTimer = setTimeout(() => { el.classList.remove('armed'); l.textContent = b.label; }, DOUBLE_MS);
+      return;
+    }
+    armedAt = 0; clearTimeout(armTimer); el.classList.remove('armed'); l.textContent = b.label;
+    press(i, el, b);
+  };
+  el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) { const inn = inside(e); el.classList.toggle('down', inn && !held); if (!inn) cancelHold(); } });
+  el.addEventListener('pointerup', e => {
+    cancelHold();
+    // Zakoncz: puszczenie po dluzszym przytrzymaniu (a przed 5 s) = anuluj, nie zamykaj aktywnej
+    const go = !held && el.classList.contains('down') && inside(e) && !(endtask && Date.now() - t0 > 600);
+    el.classList.remove('down'); if (go) activate();
+  });
+  el.addEventListener('pointercancel', () => { cancelHold(); el.classList.remove('down'); });
+  el.addEventListener('click', e => { if (e.detail === 0) activate(); });
+  el.addEventListener('contextmenu', e => e.preventDefault());   // dlugie przytrzymanie nie otwiera menu Chrome
+  return el;
+}
+
+// Grupy jako biale panele; niepelne rzedy wysrodkowane; panel dostaje wysokosc wg liczby rzedow
+function layout() {
+  if (!cfg) return;
+  const cols = innerWidth > innerHeight ? cfg.columns_landscape : cfg.columns_portrait;
+  const groups = [];
+  cfg.buttons.forEach((b, i) => {
+    const last = groups[groups.length - 1];
+    if (last && last.name === (b.group || '')) last.items.push(i); else groups.push({ name: b.group || '', items: [i] });
+  });
+  // Linie: w poziomie kolejne male grupy stoja obok siebie, jesli razem zmieszcza sie w cols+2 (np. Skroty 5 + Wlasne 3)
+  const landscape = innerWidth > innerHeight;
+  const lines = [];
+  groups.forEach(g => {
+    const last = lines[lines.length - 1];
+    const sum = last ? last.reduce((n, x) => n + x.items.length, 0) : 0;
+    const fits = landscape && last && g.items.length <= cols && last.every(x => x.items.length <= cols) && sum + g.items.length <= cols + 2;
+    if (fits) last.push(g); else lines.push([g]);
+  });
+
+  deck.innerHTML = '';
+  lines.forEach((line, li) => {
+    const ln = document.createElement('div'); ln.className = 'line';
+    const multi = line.length > 1;
+    let lineRows = 1;
+    line.forEach((g, gi) => {
+      const pc = multi ? g.items.length : Math.min(cols, g.items.length);   // kolumny w tym panelu
+      const rows = Math.ceil(g.items.length / pc);
+      lineRows = Math.max(lineRows, rows);
+      const p = document.createElement('section'); p.className = 'panel';
+      p.style.flex = multi ? `${g.items.length} 1 0` : '1 1 0';
+      p.innerHTML = `<header><h2></h2><span class="count"></span></header>`;
+      p.querySelector('h2').textContent = TITLES[g.name] || g.name;
+      p.querySelector('.count').textContent = g.items.length;
+      if (li === 0 && gi === 0) p.querySelector('header').appendChild(hdrTools);   // prawy rog pierwszego panelu
+      const keys = document.createElement('div'); keys.className = 'keys';
+      keys.style.setProperty('--cols', pc);
+      g.items.forEach(i => keys.appendChild(makeKey(cfg.buttons[i], i)));
+      p.appendChild(keys); ln.appendChild(p);
+    });
+    ln.dataset.rows = lineRows;
+    deck.appendChild(ln);
+  });
+  sizeKeys();
+}
+
+// Wysokosc klawiszy i ikon liczona w JS (stary Chrome 97 na telefonie nie zna container queries).
+// Klawisze wypelniaja ekran, ale nie sa nizsze niz 58 px; jesli sie nie mieszcza, panel sie przewija.
+function sizeKeys() {
+  deck.style.setProperty('--kh', '64px');
+  deck.classList.add('measuring');                             // panele w naturalnej wysokosci na czas pomiaru
+  const lines = [...deck.querySelectorAll('.line')];
+  let rows = 0, fixed = 0;
+  lines.forEach(ln => {
+    const r = +ln.dataset.rows;
+    rows += r;
+    fixed += ln.offsetHeight - r * 64;                         // naglowek + marginesy + odstepy miedzy rzedami
+  });
+  fixed += (lines.length - 1) * 12;                            // odstepy miedzy liniami
+  deck.classList.remove('measuring');
+  const kh = Math.max(58, Math.min(240, Math.floor((deck.clientHeight - fixed - 4) / rows)));  // -4: zapas na zaokraglenia wysokosci
+  deck.style.setProperty('--kh', kh + 'px');
+  deck.style.setProperty('--ico', Math.max(20, Math.min(72, Math.round(kh * 0.34))) + 'px');
+  deck.style.setProperty('--ico-app', Math.max(22, Math.min(80, Math.round(kh * 0.38))) + 'px');
+  deck.style.setProperty('--lbl', Math.max(13, Math.min(18, Math.round(kh * 0.09))) + 'px');
+}
+
+function setOnline(on) { statusEl.classList.toggle('show', !on); }
+async function load() {
+  try { cfg = await (await fetch('/config', { cache: 'no-store' })).json(); layout(); setOnline(true); }
+  catch (e) { setOnline(false); setTimeout(load, 3000); }
+}
+
+// Okienko edycji wlasnego przycisku (adres strony -> Brave, okno prywatne)
+const editor = document.getElementById('editor'), edForm = document.getElementById('edForm');
+const edUrl = document.getElementById('edUrl'), edLabel = document.getElementById('edLabel');
+const edPriv = document.getElementById('edPriv'), edErr = document.getElementById('edErr');
+const edClear = document.getElementById('edClear');
+let edIndex = -1, edTab = 'url';
+const tabUrl = document.getElementById('tabUrl'), tabApp = document.getElementById('tabApp');
+const edPage = document.getElementById('edPage'), edApp = document.getElementById('edApp');
+const edFind = document.getElementById('edFind'), edList = document.getElementById('edList'), edSave = document.getElementById('edSave');
+function setTab(t, focus) {
+  edTab = t;
+  tabUrl.setAttribute('aria-selected', t === 'url'); tabApp.setAttribute('aria-selected', t === 'app');
+  edPage.hidden = t !== 'url'; edApp.hidden = t !== 'app'; edSave.hidden = t !== 'url';
+  document.getElementById('edTitle').textContent = edIndex >= 0 && cfg.buttons[edIndex].action !== 'empty' ? 'Edytuj przycisk'
+    : t === 'url' ? 'Nowy przycisk ze stroną' : 'Nowy przycisk z aplikacją';
+  edErr.textContent = '';
+  if (t === 'app') { loadApps(); if (focus) setTimeout(() => edFind.focus(), 50); }
+  else if (focus) setTimeout(() => edUrl.focus(), 50);
+}
+tabUrl.addEventListener('click', () => setTab('url', true));
+tabApp.addEventListener('click', () => setTab('app', true));
+function openEditor(i, b) {
+  edIndex = i;
+  const has = (b.action === 'url' && b.url) || b.action === 'open';
+  edUrl.value = b.url || '';
+  edLabel.value = b.action === 'url' && b.url ? b.label : '';
+  edPriv.checked = b.private !== false;
+  edClear.hidden = !has;
+  edFind.value = '';
+  editor.hidden = false;
+  setTab(b.action === 'open' ? 'app' : 'url', b.action !== 'open');
+}
+// Lista aplikacji z komputera (serwer trzyma ja 2 min); stukniecie w apke od razu zapisuje przycisk
+let APPS = null, appsLoading = false;
+async function loadApps() {
+  renderApps();
+  if (APPS || appsLoading) return;
+  appsLoading = true;
+  try {
+    const r = await fetch('/apps', { cache: 'no-store' }); const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    APPS = d.apps;
+  } catch (e) { edList.innerHTML = '<p>Nie udało się wczytać aplikacji z komputera.</p>'; appsLoading = false; return; }
+  appsLoading = false; renderApps();
+}
+function renderApps() {
+  edList.innerHTML = '';
+  if (!APPS) { edList.innerHTML = '<p>Wczytuję aplikacje z komputera…</p>'; return; }
+  const q = edFind.value.trim().toLowerCase();
+  const found = APPS.filter(a => a.name.toLowerCase().indexOf(q) >= 0);
+  if (!found.length) { edList.innerHTML = '<p>Nie ma takiej aplikacji.</p>'; return; }
+  found.forEach(a => {
+    const el = document.createElement('button'); el.type = 'button'; el.textContent = a.name; el.setAttribute('role', 'listitem');
+    el.addEventListener('click', () => { el.textContent = 'Dodaję ' + a.name + '…'; saveButton({ app: a.id }); });
+    edList.appendChild(el);
+  });
+}
+edFind.addEventListener('input', renderApps);
+function closeEditor() { editor.hidden = true; edIndex = -1; }
+async function saveButton(body) {
+  edErr.textContent = '';
+  try {
+    const r = await fetch('/button/' + edIndex, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) { edErr.textContent = d.error || 'Nie udało się zapisać'; return; }
+    closeEditor(); load();
+  } catch (e) { edErr.textContent = 'Brak połączenia z komputerem'; }
+}
+edForm.addEventListener('submit', e => {
+  e.preventDefault();
+  if (edTab === 'app') { const f = edList.querySelector('button'); if (f) f.click(); return; }
+  if (!edUrl.value.trim()) { edErr.textContent = 'Wpisz adres strony, np. youtube.com'; return; }
+  saveButton({ url: edUrl.value, label: edLabel.value, private: edPriv.checked });
+});
+document.getElementById('edCancel').addEventListener('click', closeEditor);
+edClear.addEventListener('click', () => saveButton({ clear: true }));
+editor.addEventListener('pointerdown', e => { if (e.target === editor) closeEditor(); });
+
+// Komunikat na dole ekranu
+let toastTimer = null;
+function showToast(html, ms = 4000) {
+  toast.innerHTML = html; toast.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), ms);
+}
+
+// Zakoncz: przytrzymanie 5 s -> zamknij wszystkie aplikacje (serwer chroni systemowe)
+async function closeAll(i, el) {
+  if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+  try {
+    const d = await (await fetch('/hold/' + i, { method: 'POST' })).json();
+    el.classList.add('fire'); setTimeout(() => el.classList.remove('fire'), 200);
+    const n = (d.closed || []).map(x => x.replace(/\.exe$/i, ''));
+    showToast(n.length ? `Zamykam: <b>${n.join(', ')}</b>` : 'Nie ma nic do zamknięcia');
+  } catch (e) { el.classList.add('err'); setTimeout(() => el.classList.remove('err'), 200); }
+}
+
+// Ostatnio uzyty przycisk: niebieska kropka w rogu
+function showLast(b, i) {
+  document.querySelectorAll('.key.recent').forEach(k => k.classList.remove('recent'));
+  recent = i; const k = deck.querySelector(`.key[data-i="${i}"]`); if (k) k.classList.add('recent');
+}
+
+// Stan przelacznikow: mic / deaf (pamietany na serwerze), pcmute (prawdziwy z Windowsa)
+let state = {};
+function applyState(s) {
+  state = s || {};
+  deck.querySelectorAll('.key[data-state]').forEach(k => {
+    const on = !!state[k.dataset.state];
+    k.classList.toggle('on', on); k.setAttribute('aria-pressed', on);
+  });
+}
+async function fixState(name) {
+  if (navigator.vibrate) navigator.vibrate([10, 40, 10]);
+  try { const d = await (await fetch(`/state/${name}/toggle`, { method: 'POST' })).json(); applyState(d.state); } catch (e) {}
+}
+
+function flash(el) { el.classList.add('fire'); setTimeout(() => el.classList.remove('fire'), 160); }
+// quiet: kolejne powtorzenie przytrzymanego przycisku (bez blysku i wibracji)
+async function press(i, el, b, quiet) {
+  if (navigator.vibrate && !quiet) navigator.vibrate(14);
+  const before = Object.assign({}, state);
+  let ok = false;
+  try {
+    const r = await fetch('/press/' + i, { method: 'POST' }); ok = r.ok;
+    if (ok) { const d = await r.json(); if (d.state) applyState(d.state); }
+  } catch (e) { load(); }
+  if (!ok) { el.classList.add('err'); setTimeout(() => el.classList.remove('err'), 160); return false; }
+  showLast(b, i);
+  // Odciszenie: przyciski, ktorych stan wlasnie zgasl (np. wylaczenie deafenu odcisza tez mikrofon)
+  const off = Object.keys(before).filter(k => before[k] && !state[k]);
+  if (cfg.flash_unmute !== false) off.forEach(k => deck.querySelectorAll('.key[data-state="' + k + '"]').forEach(flash));
+  // Przyciski ze stanem (mikrofon, deafen, wycisz PC) nie blyskaja przy kliknieciu: maja czerwony stan,
+  // a przy odciszaniu decyduje osobna opcja flash_unmute
+  if (!quiet && cfg.flash !== false && !b.state) flash(el);
+  return true;
+}
+
+// "Dodaj do ekranu": tylko w karcie Chrome (w apce z ekranu glownego go nie ma).
+// Gdy Chrome da zgode (beforeinstallprompt) -> jego okno instalacji; inaczej podpowiedz na dole ekranu.
+const PLUS = '<path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm48-88a8,8,0,0,1-8,8H136v32a8,8,0,0,1-16,0V136H88a8,8,0,0,1,0-16h32V88a8,8,0,0,1,16,0v32h32A8,8,0,0,1,176,128Z"/>'; // Phosphor plus-circle (duotone)
+const installBtn = document.getElementById('install'), toast = document.getElementById('toast');
+installBtn.innerHTML = `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${PLUS}</svg><span>Dodaj do ekranu</span>`;
+const isApp = ['fullscreen', 'standalone', 'minimal-ui'].some(m => matchMedia(`(display-mode: ${m})`).matches);
+let installEvent = null, toastT = null;
+installBtn.hidden = isApp;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; installBtn.hidden = false; });
+addEventListener('appinstalled', () => { installBtn.hidden = true; });
+installBtn.addEventListener('click', async () => {
+  if (installEvent) {
+    installEvent.prompt();
+    const choice = await installEvent.userChoice;
+    installEvent = null;
+    if (choice.outcome === 'accepted') installBtn.hidden = true;
+  } else {
+    showToast('W Chrome stuknij <b>⋮</b> (prawy górny róg) → <b>Dodaj do ekranu głównego</b>.', 5000);
+  }
+});
+
+// Aktualizacje same: co 5 s pytamy serwer o wersje plikow.
+// Zmiana przyciskow (config) -> wczytaj od razu. Zmiana strony -> przeladuj strone.
+// Jedno lekkie zapytanie co 2 s: stany przelacznikow + wersje plikow (zamiast dwoch osobnych).
+// Gdy deck jest w tle / ekran zgaszony - nic nie odpytujemy (oszczednosc baterii i CPU telefonu).
+let ver = null, pollTimer = null, polling = false;
+async function poll() {
+  if (polling) return; polling = true;
+  try {
+    const d = await (await fetch('/poll', { cache: 'no-store' })).json();
+    if (statusEl.classList.contains('show')) load();
+    if (ver && d.web !== ver.web) return location.reload();
+    if (ver && d.config !== ver.config) load();
+    ver = { web: d.web, config: d.config };
+    applyState(d.state);
+  } catch (e) { setOnline(false); }
+  finally { polling = false; }
+}
+function startPolling() { clearInterval(pollTimer); poll(); pollTimer = setInterval(poll, 2000); }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') startPolling(); else clearInterval(pollTimer);
+});
+startPolling();
+
+// Ekran nie gasnie, dopoki deck jest otwarty: blokada od razu po starcie, odnawiana gdy system ja zdejmie.
+// (Redmi 9C nie obsluguje budzenia dotknieciem, wiec lepiej, zeby ekran w ogole nie gasl.)
+let wake = null;
+async function keepAwake() {
+  if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || (wake && !wake.released)) return;
+  try {
+    wake = await navigator.wakeLock.request('screen');
+    wake.addEventListener('release', () => setTimeout(keepAwake, 1000));
+  } catch (e) { setTimeout(keepAwake, 5000); }
+}
+keepAwake();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+document.addEventListener('pointerdown', () => {
+  if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  keepAwake();
+}, { once: true });
+
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 60); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+load();
+</script>
+<script>
+// ===== PROTOTYP: wiecej aplikacji. Wariant dotyczy tylko grupy "Aplikacje". =====
+const VARIANTS = [['teraz', 'Teraz'], ['dok', 'Dok'], ['strony', 'Strony'], ['szuflada', 'Szuflada']];
+let V = localStorage.getItem('proto-v') || 'dok';
+const protoSw = document.createElement('div'); protoSw.className = 'proto-sw'; protoSw.setAttribute('role', 'group');
+protoSw.setAttribute('aria-label', 'Wariant prototypu');
+VARIANTS.forEach(([id, name]) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.dataset.v = id;
+  b.addEventListener('click', () => { V = id; localStorage.setItem('proto-v', id); markV(); layout(); });
+  protoSw.appendChild(b);
+});
+function markV() { protoSw.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === V)); }
+hdrTools.insertBefore(protoSw, hdrTools.firstChild); markV();
+
+const DOCK = 0.72;          // dok: klawisz ma 72% normalnej wysokosci
+const svg = d => `<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${d}</svg>`;
+
+// Szuflada: pelny ekran ze wszystkimi apkami
+const drawer = document.createElement('div'); drawer.id = 'drawer'; drawer.setAttribute('role', 'dialog'); drawer.setAttribute('aria-label', 'Wszystkie aplikacje');
+document.body.appendChild(drawer);
+function openDrawer(items) {
+  const land = innerWidth > innerHeight;
+  drawer.innerHTML = '<header><h2>Wszystkie aplikacje</h2><span class="count"></span><button class="x" type="button">Zamknij</button></header>';
+  drawer.querySelector('.count').textContent = items.length;
+  drawer.querySelector('.x').addEventListener('click', closeDrawer);
+  const p = document.createElement('section'); p.className = 'panel';
+  const keys = document.createElement('div'); keys.className = 'keys';
+  keys.style.setProperty('--cols', land ? 7 : 3);
+  keys.style.setProperty('--kh', (land ? 78 : 92) + 'px');
+  items.forEach(i => { const el = makeKey(cfg.buttons[i], i); el.addEventListener('click', () => setTimeout(closeDrawer, 220)); keys.appendChild(el); });
+  p.appendChild(keys); drawer.appendChild(p);
+  requestAnimationFrame(() => drawer.classList.add('open'));
+}
+function closeDrawer() { drawer.classList.remove('open'); }
+
+function layout() {
+  if (!cfg) return;
+  closeDrawer();
+  const landscape = innerWidth > innerHeight;
+  const cols = landscape ? cfg.columns_landscape : cfg.columns_portrait;
+  const groups = [];
+  cfg.buttons.forEach((b, i) => {
+    const last = groups[groups.length - 1];
+    if (last && last.name === (b.group || '')) last.items.push(i); else groups.push({ name: b.group || '', items: [i] });
+  });
+  const lines = [];
+  groups.forEach(g => {
+    const last = lines[lines.length - 1];
+    const sum = last ? last.reduce((n, x) => n + x.items.length, 0) : 0;
+    const fits = landscape && last && g.items.length <= cols && last.every(x => x.items.length <= cols) && sum + g.items.length <= cols + 2;
+    if (fits) last.push(g); else lines.push([g]);
+  });
+
+  deck.innerHTML = '';
+  lines.forEach((line, li) => {
+    const ln = document.createElement('div'); ln.className = 'line';
+    const multi = line.length > 1;
+    let lineRows = 1;
+    line.forEach((g, gi) => {
+      const mode = g.name === 'apki' ? V : 'teraz';
+      const n = g.items.length;
+      const p = document.createElement('section'); p.className = 'panel';
+      p.style.flex = multi ? `${n} 1 0` : '1 1 0';
+      p.innerHTML = `<header><h2></h2><span class="count"></span></header>`;
+      p.querySelector('h2').textContent = TITLES[g.name] || g.name;
+      p.querySelector('.count').textContent = n;
+      if (li === 0 && gi === 0) p.querySelector('header').appendChild(hdrTools);
+      const keys = document.createElement('div'); keys.className = 'keys';
+      let rows;
+      if (mode === 'dok') {
+        // same ikony: ok. 56 px szerokosci na apke
+        const per = Math.max(5, Math.floor((innerWidth - 40) / 64));
+        const r = Math.ceil(n / per);
+        keys.classList.add('dock'); keys.style.setProperty('--cols', Math.ceil(n / r));
+        g.items.forEach(i => { const el = makeKey(cfg.buttons[i], i); el.title = cfg.buttons[i].label; keys.appendChild(el); });
+        rows = r * DOCK;
+      } else if (mode === 'strony') {
+        const per = landscape ? cols : cols * 2;
+        const pages = Math.ceil(n / per);
+        keys.classList.add('pages');
+        for (let s = 0; s < pages; s++) {
+          const pg = document.createElement('div'); pg.className = 'page'; pg.style.setProperty('--cols', landscape ? cols : cols);
+          g.items.slice(s * per, s * per + per).forEach(i => pg.appendChild(makeKey(cfg.buttons[i], i)));
+          keys.appendChild(pg);
+        }
+        rows = landscape ? 1 : 2;
+        // kropki zamiast licznika; stukniecie w kropke przewija
+        const dots = document.createElement('div'); dots.className = 'dots';
+        for (let s = 0; s < pages; s++) {
+          const d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', 'Strona ' + (s + 1));
+          d.addEventListener('click', () => keys.scrollTo({ left: s * keys.clientWidth, behavior: 'smooth' }));
+          dots.appendChild(d);
+        }
+        const mark = () => { const k = Math.round(keys.scrollLeft / Math.max(1, keys.clientWidth));
+          [...dots.children].forEach((d, j) => d.setAttribute('aria-current', j === k)); };
+        keys.addEventListener('scroll', mark, { passive: true }); mark();
+        p.querySelector('header').appendChild(dots);
+      } else if (mode === 'szuflada') {
+        const show = Math.min(n, cols - 1);
+        keys.style.setProperty('--cols', cols);
+        g.items.slice(0, show).forEach(i => keys.appendChild(makeKey(cfg.buttons[i], i)));
+        if (n > show) {
+          const all = document.createElement('button'); all.type = 'button'; all.className = 'key all';
+          all.innerHTML = `<span class="ico">${svg(SQUARES)}</span><span class="lbl"></span>`;
+          all.querySelector('.lbl').textContent = `Wszystkie (${n})`;
+          all.addEventListener('click', () => openDrawer(g.items));
+          keys.appendChild(all);
+        }
+        rows = 1;
+      } else {
+        const pc = multi ? n : Math.min(cols, n);
+        keys.style.setProperty('--cols', pc);
+        g.items.forEach(i => keys.appendChild(makeKey(cfg.buttons[i], i)));
+        rows = Math.ceil(n / pc);
+      }
+      lineRows = Math.max(lineRows, rows);
+      p.appendChild(keys); ln.appendChild(p);
+    });
+    ln.dataset.rows = lineRows;
+    deck.appendChild(ln);
+  });
+  sizeKeys();
+}
+
+</script>
+</body>
+</html>
