@@ -8,3 +8,4 @@ deck.log
 build/
 dist/
 *.spec
+spotify_token.json

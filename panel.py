@@ -11,6 +11,7 @@ import re
 import threading
 
 import apki
+import spotify_api
 
 # Modul decka (server.py) - ustawia go ten, kto importuje panel (zeby nie bylo dwoch kopii server.py w pamieci)
 deck = None
@@ -148,8 +149,9 @@ def opcje(cfg):
     return {"flash": cfg.get("flash", True), "flash_unmute": cfg.get("flash_unmute", True),
             "app_rows": cfg.get("app_rows", 1),
             "columns_landscape": cfg.get("columns_landscape", 5), "columns_portrait": cfg.get("columns_portrait", 3),
-            "volume_target": cfg.get("volume_target", "system"), "now_source": cfg.get("now_source", "spotify"),
-            "ui_scale": cfg.get("ui_scale", 100)}
+            "volume_target": cfg.get("volume_target", "spotify"), "now_source": cfg.get("now_source", "spotify"),
+            "ui_scale": cfg.get("ui_scale", 100), "spotify_client_id": cfg.get("spotify_client_id", ""),
+            "spotify_connected": spotify_api.connected(), "port": cfg.get("port", 8080)}
 
 
 def get(path):
@@ -205,6 +207,11 @@ def post(path, body):
                 bn = body.get("battery_names")
                 if isinstance(bn, dict) and len(bn) <= 20:
                     cfg["battery_names"] = {str(k)[:60]: str(v).strip()[:24] for k, v in bn.items() if str(v).strip() and str(v).strip() != str(k)}
+                cid = body.get("spotify_client_id")
+                if isinstance(cid, str) and re.fullmatch(r"[0-9a-fA-F]{32}|", cid.strip()):
+                    cfg["spotify_client_id"] = cid.strip()
+                if body.get("spotify_disconnect") is True:
+                    spotify_api.disconnect()
                 s = body.get("ui_scale")   # rozmiar calego decka na telefonie, w procentach
                 if isinstance(s, int) and not isinstance(s, bool) and 60 <= s <= 160:
                     cfg["ui_scale"] = s

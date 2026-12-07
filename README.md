@@ -44,6 +44,15 @@ pyinstaller --onefile --noconsole --name Deck --icon ustawienia.ico server.py
 pyinstaller --onefile --noconsole --name "Deck ustawienia" --icon ustawienia.ico ustawienia.pyw
 ```
 
+## Suwak głośności Spotify (Premium)
+
+Suwak na decku domyślnie steruje Spotify. Bez logowania ścisza Spotify w mikserze Windowsa (pasek w aplikacji Spotify stoi). Z Premium może ruszać ten sam pasek co w Spotify:
+
+1. [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) → **Create app**, Redirect URI: `http://127.0.0.1:8080/spotify/callback`, zaznacz **Web API**, zapisz i skopiuj **Client ID**.
+2. Deck ustawienia → **Muzyka i głośność** → wklej Client ID → **Połącz** → zaloguj się do Spotify.
+
+Tokeny leżą w `spotify_token.json` obok `config.json` (nie idą do gita). Rozłączasz tym samym przyciskiem.
+
 ## macOS
 
 1. W Terminalu: `xcode-select --install` (daje `python3`), potem ADB: `brew install android-platform-tools` (Homebrew: [brew.sh](https://brew.sh)).

@@ -774,7 +774,19 @@ function vDeck(data) {
     capRow('Widżet muzyki pokazuje', 'Tylko Spotify: bez filmów z YouTube i innych stron. Play i Następny też sterują wtedy Spotify'),
     segRow([['spotify', 'Tylko Spotify'], ['wszystko', 'Wszystko, co gra']], OPTIONS.now_source || 'spotify', v => setOption('now_source', v), 'Widżet muzyki pokazuje'),
     capRow('Suwak głośności steruje', 'Tylko Spotify = jak suwak Spotify w Mikserze głośności Windowsa. Ciszej i Głośniej też'),
-    segRow([['system', 'Całym komputerem'], ['spotify', 'Tylko Spotify']], OPTIONS.volume_target || 'system', v => setOption('volume_target', v), 'Suwak głośności steruje'));
+    segRow([['system', 'Całym komputerem'], ['spotify', 'Tylko Spotify']], OPTIONS.volume_target || 'spotify', v => setOption('volume_target', v), 'Suwak głośności steruje'),
+    capRow('Suwak w aplikacji Spotify', OPTIONS.spotify_connected
+      ? 'Połączono. Suwak na decku rusza ten sam pasek głośności co w Spotify'
+      : 'Spotify Premium: wklej Client ID z developer.spotify.com (Redirect URI: http://127.0.0.1:' + (OPTIONS.port || 8080) + '/spotify/callback) i kliknij Połącz'),
+    inputRow('Client ID', OPTIONS.spotify_client_id, { maxLength: 32, placeholder: '32 znaki', spellcheck: false, autocapitalize: 'off' }, (v, i, ev) => {
+      if (ev !== 'change') return;
+      if (v && !/^[0-9a-fA-F]{32}$/.test(v)) return setStatus('Client ID to 32 znaki (cyfry i litery a-f)', true);
+      setOption('spotify_client_id', v); }),
+    (() => { const r = textRow(OPTIONS.spotify_connected ? 'Spotify połączone' : 'Połącz ze Spotify');
+      if (OPTIONS.spotify_connected) r.appendChild(btn('pill', 'Rozłącz', () => { setOption('spotify_disconnect', true); OPTIONS.spotify_connected = false; renderPanel(); }));
+      else { const a = el('a', 'pill', 'Połącz'); a.href = 'http://127.0.0.1:' + (OPTIONS.port || 8080) + '/spotify/login'; if (!ON_PHONE) a.target = '_blank'; a.style.textDecoration = 'none'; a.style.color = 'inherit';
+        a.onclick = e => { if (!OPTIONS.spotify_client_id) { e.preventDefault(); setStatus('Najpierw wklej Client ID', true); } }; r.appendChild(a); }
+      return r; })());
   const flash = section('Po kliknięciu',
     switchRow('Błysk po kliknięciu', 'Przycisk na chwilę jaśnieje, gdy komputer wykona akcję', OPTIONS.flash !== false, v => setOption('flash', v)),
     switchRow('Błysk przy odciszaniu', 'Mikrofon, Deafen i Wycisz PC', OPTIONS.flash_unmute !== false, v => setOption('flash_unmute', v)));

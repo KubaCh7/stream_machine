@@ -579,7 +579,11 @@ def spotify_mac(level=None, step=None):
 def suwak_glosnosci(level=None, step=None):
     """Glosnosc pod suwakiem na decku: calego komputera albo tylko Spotify (ustawienie "volume_target").
     Zwraca {"level": 0-100 albo None (Spotify nie gra), "target": "system"|"spotify"}."""
-    target = load_config().get("volume_target", "system")
+    target = load_config().get("volume_target", "spotify")
+    if target == "spotify":
+        import spotify_api
+        if spotify_api.connected():   # Premium + zalogowano: ten sam suwak co w aplikacji Spotify
+            return {"level": spotify_api.glosnosc(level, step), "target": target}
     if target == "spotify" and MAC:
         return {"level": spotify_mac(level, step), "target": target}
     if target == "spotify":
@@ -839,6 +843,27 @@ class Handler(BaseHTTPRequestHandler):
             if r:
                 return self.send(r[0], json.dumps(r[1], ensure_ascii=False))
             return self.send(404, '{"error":"nie ma"}')
+        if path in ("/spotify/login", "/spotify/callback"):
+            # Logowanie do Spotify (Web API, glosnosc): tylko z wlasnego adresu, jak ustawienia
+            if not self.host_ok():
+                return self.send(403, "{}")
+            import spotify_api
+            from urllib.parse import parse_qs, urlsplit
+            q = {k: v[0] for k, v in parse_qs(urlsplit(self.path).query).items()}
+            if path == "/spotify/login":
+                cid = load_config().get("spotify_client_id", "")
+                if not cid:
+                    return self.send(400, "Najpierw wklej Client ID w ustawieniach (Muzyka i glosnosc).", "text/plain; charset=utf-8")
+                self.send_response(302)
+                self.send_header("Location", spotify_api.login_url(cid, PORT[0]))
+                self.send_header("Content-Length", "0")
+                return self.end_headers()
+            err = q.get("error") or spotify_api.finish_login(q.get("state", ""), q.get("code", ""))
+            msg = f"Nie udalo sie: {err}" if err else "Polaczono ze Spotify. Mozesz zamknac te karte, suwak na decku steruje teraz glosnoscia Spotify."
+            page = (f'<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+                    f'<body style="font:16px system-ui;padding:24px;background:#111;color:#eee">'
+                    f'<p>{msg}</p><p><a style="color:#1ed760" href="/">Wroc do decka</a></p>')
+            return self.send(200 if not err else 400, page, "text/html; charset=utf-8")
         if path == "/poll":
             # Jedno zapytanie co 2 s: stany + wersje plikow (zamiast /state i /version osobno)
             return self.send(200, json.dumps({"state": current_state(), "web": web_version(),
