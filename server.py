@@ -868,6 +868,7 @@ class Handler(BaseHTTPRequestHandler):
                 "columns_landscape": cfg.get("columns_landscape", 5),
                 "columns_portrait": cfg.get("columns_portrait", 3),
                 "app_rows": cfg.get("app_rows", 1),     # ile rzedow aplikacji widac od razu (0 = wszystkie)
+                "ui_scale": cfg.get("ui_scale", 100),   # powiekszenie calego decka w % (male telefony)
                 # Bialy blysk po kliknieciu / przy odciszaniu (ustawiane w oknie "Deck - ustawienia")
                 "flash": cfg.get("flash", True), "flash_unmute": cfg.get("flash_unmute", True),
                 "buttons": [{"label": b.get("label", ""), "icon": b.get("icon", ""),

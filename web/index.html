@@ -458,7 +458,9 @@
   .wdeck .k-vend .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .wdeck .k-vend.fire { color: var(--w-ink); background: transparent; }
   .vol { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 28px; margin: 0; background: transparent; touch-action: none; cursor: pointer; }
-  .volrow .k-pill { flex: none; margin-left: 4px; }
+  .volrow .k-pill { flex: 0 1 auto; min-width: 0; margin-left: 4px; overflow: hidden; }
+  .volrow .k-pill .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .volrow .vol { min-width: 64px; }   /* przy powiekszeniu suwak nie znika, najwyzej "Wycisz PC" sie skraca */
   .volrow.muted .vol { opacity: .45; }
   .volrow .vnote { display: none; flex: 1; min-width: 0; text-align: center; font-size: 12px; font-weight: 600; color: var(--w-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .volrow.na .vol { display: none; } .volrow.na .vnote { display: block; }
@@ -906,6 +908,13 @@ function tickNow() {
 setInterval(tickNow, 500);
 function layout() {
   if (!cfg) return;
+  // Rozmiar calego decka (Ustawienia -> Wyglad -> Rozmiar), np. 130% na malym telefonie
+  const z = Math.max(60, Math.min(160, +cfg.ui_scale || 100)) / 100;
+  const app = document.getElementById('app');
+  app.style.zoom = z === 1 ? '' : z;
+  // zoom mnozy tez szerokosc i wysokosc, wiec #app dostaje ekran podzielony przez z (dziala w starym i nowym Chrome)
+  app.style.width = z === 1 ? '' : (innerWidth / z) + 'px';
+  app.style.height = z === 1 ? '' : (innerHeight / z) + 'px';
   deck.className = 'wdeck'; deck.innerHTML = '';
   const groups = [];
   cfg.buttons.forEach((b, i) => {

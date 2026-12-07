@@ -767,7 +767,9 @@ function vDeck(data) {
   const look = section('Wygląd',
     capRow(ON_PHONE ? 'Motyw' : 'Motyw tego okna', ON_PHONE ? 'Deck i ustawienia' : 'Motyw decka zmieniasz na telefonie'), themeSeg,
     capRow('Styl przycisków', ON_PHONE ? 'Ledger Pro: płaskie. Hardware: kolorowe klawisze' : 'Podgląd w tym oknie'), skinSeg,
-    capRow('Rzędy aplikacji na ekranie', 'Resztę widać po przewinięciu decka w dół'), rowsSeg);
+    capRow('Rzędy aplikacji na ekranie', 'Resztę widać po przewinięciu decka w dół'), rowsSeg,
+    capRow('Rozmiar', 'Powiększa cały deck na telefonie. Na małym ekranie daj 115% albo 130%'),
+    segRow([[85, '85%'], [100, '100%'], [115, '115%'], [130, '130%'], [150, '150%']], OPTIONS.ui_scale || 100, v => setOption('ui_scale', v), 'Rozmiar'));
   const volSec = section('Muzyka i głośność',
     capRow('Widżet muzyki pokazuje', 'Tylko Spotify: bez filmów z YouTube i innych stron. Play i Następny też sterują wtedy Spotify'),
     segRow([['spotify', 'Tylko Spotify'], ['wszystko', 'Wszystko, co gra']], OPTIONS.now_source || 'spotify', v => setOption('now_source', v), 'Widżet muzyki pokazuje'),

@@ -148,7 +148,8 @@ def opcje(cfg):
     return {"flash": cfg.get("flash", True), "flash_unmute": cfg.get("flash_unmute", True),
             "app_rows": cfg.get("app_rows", 1),
             "columns_landscape": cfg.get("columns_landscape", 5), "columns_portrait": cfg.get("columns_portrait", 3),
-            "volume_target": cfg.get("volume_target", "system"), "now_source": cfg.get("now_source", "spotify")}
+            "volume_target": cfg.get("volume_target", "system"), "now_source": cfg.get("now_source", "spotify"),
+            "ui_scale": cfg.get("ui_scale", 100)}
 
 
 def get(path):
@@ -204,6 +205,9 @@ def post(path, body):
                 bn = body.get("battery_names")
                 if isinstance(bn, dict) and len(bn) <= 20:
                     cfg["battery_names"] = {str(k)[:60]: str(v).strip()[:24] for k, v in bn.items() if str(v).strip() and str(v).strip() != str(k)}
+                s = body.get("ui_scale")   # rozmiar calego decka na telefonie, w procentach
+                if isinstance(s, int) and not isinstance(s, bool) and 60 <= s <= 160:
+                    cfg["ui_scale"] = s
                 r = body.get("app_rows")
                 if isinstance(r, int) and not isinstance(r, bool) and 0 <= r <= 6:
                     cfg["app_rows"] = r
