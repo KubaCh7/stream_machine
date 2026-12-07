@@ -3,6 +3,8 @@ package pl.streamdeck.deck;
 import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
@@ -45,6 +47,8 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         s.setMediaPlaybackRequiresUserGesture(false);
 
@@ -55,7 +59,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(new Runnable() { @Override public void run() {
                     boolean cam = false;
                     for (String r : req.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) cam = true;
-                    if (!cam || !req.getOrigin().toString().startsWith("http://localhost")) { req.deny(); return; }
+                    if (!cam || !ours(req.getOrigin())) { req.deny(); return; }
                     if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
                         req.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE });
                     } else {
@@ -67,6 +71,16 @@ public class MainActivity extends Activity {
         });
 
         web.setWebViewClient(new WebViewClient() {
+            // W apce zostaje tylko deck z komputera; kazdy inny adres otwiera sie w przegladarce telefonu
+            @Override
+            @SuppressWarnings("deprecation")
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                Uri u = Uri.parse(url);
+                if (ours(u)) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+                return true;
+            }
+
             @Override
             public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
                 if (req.isForMainFrame()) showOffline();
@@ -81,6 +95,13 @@ public class MainActivity extends Activity {
 
         setContentView(web);
         web.loadUrl(URL);
+    }
+
+    // Tylko http://localhost:8080 i http://127.0.0.1:8080 (nie np. localhost.zla-strona.pl)
+    private static boolean ours(Uri u) {
+        if (u == null || !"http".equals(u.getScheme()) || u.getPort() != 8080) return false;
+        String h = u.getHost();
+        return "localhost".equals(h) || "127.0.0.1".equals(h);
     }
 
     private void showOffline() {

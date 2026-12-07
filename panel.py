@@ -152,7 +152,8 @@ def opcje(cfg):
             "volume_target": cfg.get("volume_target", "spotify"), "now_source": cfg.get("now_source", "spotify"),
             "ui_scale": cfg.get("ui_scale", 100), "spotify_client_id": cfg.get("spotify_client_id", ""),
             "spotify_connected": spotify_api.connected(), "port": cfg.get("port", 8080),
-            "auto_update": cfg.get("auto_update", True), "gestures": cfg.get("gestures", False)}
+            "auto_update": cfg.get("auto_update", True), "gestures": cfg.get("gestures", False),
+            "gesture_volume": cfg.get("gesture_volume", "spotify"), "vibrate": cfg.get("vibrate", True)}
 
 
 def get(path):
@@ -201,11 +202,13 @@ def post(path, body):
         if path == "/api/options":
             with deck.CONFIG_LOCK:
                 cfg = deck.load_config()
-                for k in ("flash", "flash_unmute", "auto_update", "gestures"):
+                for k in ("flash", "flash_unmute", "auto_update", "gestures", "vibrate"):
                     if isinstance(body.get(k), bool):
                         cfg[k] = body[k]
                 if body.get("now_source") in ("spotify", "wszystko"):
                     cfg["now_source"] = body["now_source"]
+                if body.get("gesture_volume") in ("system", "spotify"):
+                    cfg["gesture_volume"] = body["gesture_volume"]
                 if body.get("volume_target") in ("system", "spotify"):
                     cfg["volume_target"] = body["volume_target"]
                 bn = body.get("battery_names")

@@ -3,7 +3,10 @@ Stream deck z telefonu: serwer na Windowsie albo macOS.
 Telefon laczy sie po kablu USB (adb reverse), wiec nic nie jest wystawione do sieci.
 Uruchom: start.bat (Windows), start.command (macOS) albo: python server.py
 """
+import html
+import ipaddress
 import json
+import socket
 import re
 import os
 import shutil
@@ -116,8 +119,29 @@ def fetch_favicon(url):
 
     ua = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"}
 
+    def publiczny(u):
+        # Nie pobieramy z sieci domowej/komputera (router, 127.0.0.1...): tylko adresy z internetu
+        h = urlparse(u).hostname
+        if not h:
+            return False
+        try:
+            adresy = {ai[4][0] for ai in socket.getaddrinfo(h, None)}
+        except OSError:
+            return False
+        return all(ipaddress.ip_address(a.split("%")[0]).is_global for a in adresy)
+
+    class BezPrywatnych(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            if urlparse(newurl).scheme not in ("http", "https") or not publiczny(newurl):
+                raise ValueError("zly adres")
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+    otwieracz = urllib.request.build_opener(BezPrywatnych)
+
     def get(u, limit):
-        with urllib.request.urlopen(urllib.request.Request(u, headers=ua), timeout=6) as r:
+        if not publiczny(u):
+            raise ValueError("zly adres")
+        with otwieracz.open(urllib.request.Request(u, headers=ua), timeout=6) as r:
             if urlparse(r.geturl()).scheme not in ("http", "https"):
                 raise ValueError("zly adres")
             return r.read(limit), r.headers.get_content_type(), r.geturl()
@@ -170,6 +194,49 @@ def fetch_favicon(url):
         except Exception:
             continue
     return None
+
+
+# ---------------- Gesty: MediaPipe Hand Landmarker (sciagany przy pierwszym wlaczeniu gestow) ----------------
+# Stale wersje i sumy SHA-256: pobieramy tylko dokladnie te pliki (ok. 23 MB razem), zapis w folderze mediapipe/
+MP_DIR = ROOT / "mediapipe"
+_MP_NPM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/"
+MP_PLIKI = {
+    "vision_bundle.mjs": (_MP_NPM + "vision_bundle.mjs", "3fafd86d571630b39ca04db9b4c86e78b08cee5aade8896f67e6adc806c058f6"),
+    "vision_wasm_internal.js": (_MP_NPM + "wasm/vision_wasm_internal.js", "63ccda62678e13d5070d638e067406717c299a6e72936979d7c6efc4ae9c272d"),
+    "vision_wasm_internal.wasm": (_MP_NPM + "wasm/vision_wasm_internal.wasm", "c17c385bfc0000852dacf350f92c19a0e4bc353c2e17d96a866259bc9f68fe8e"),
+    "hand_landmarker.task": ("https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+                             "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1"),
+}
+MP_TYPY = {".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".task": "application/octet-stream"}
+_MP_LOCK = threading.Lock()
+
+
+def mediapipe_plik(nazwa):
+    """Sciezka do pliku MediaPipe (pobiera go, jesli jeszcze go nie ma). None = nieznany plik albo blad pobierania."""
+    import hashlib
+    import urllib.request
+    if nazwa not in MP_PLIKI:
+        return None
+    url, sha = MP_PLIKI[nazwa]
+    cel = MP_DIR / nazwa
+    with _MP_LOCK:
+        if cel.exists():
+            return cel
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Deck/1.0 (stream deck)"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = r.read(40_000_000)
+        except Exception as e:
+            log(f"MediaPipe: nie pobrano {nazwa}: {e}")
+            return None
+        if hashlib.sha256(data).hexdigest() != sha:
+            log(f"MediaPipe: zla suma kontrolna {nazwa}")
+            return None
+        MP_DIR.mkdir(exist_ok=True)
+        tmp = cel.with_suffix(cel.suffix + ".part")
+        tmp.write_bytes(data)
+        tmp.replace(cel)
+        return cel
 
 
 # ---------------- Aplikacje z komputera (dodawane z telefonu) ----------------
@@ -576,10 +643,10 @@ def spotify_mac(level=None, step=None):
         return None
 
 
-def suwak_glosnosci(level=None, step=None):
+def suwak_glosnosci(level=None, step=None, target=None):
     """Glosnosc pod suwakiem na decku: calego komputera albo tylko Spotify (ustawienie "volume_target").
     Zwraca {"level": 0-100 albo None (Spotify nie gra), "target": "system"|"spotify"}."""
-    target = load_config().get("volume_target", "spotify")
+    target = target or load_config().get("volume_target", "spotify")
     if target == "spotify":
         import spotify_api
         if spotify_api.connected():   # Premium + zalogowano: ten sam suwak co w aplikacji Spotify
@@ -820,7 +887,14 @@ class Handler(BaseHTTPRequestHandler):
         # Ochrona przed "DNS rebinding": ustawienia odpowiadaja tylko na wlasny adres
         return self.headers.get("Host") in (f"localhost:{PORT[0]}", f"127.0.0.1:{PORT[0]}")
 
+    def cross_site(self):
+        # Zadanie z innej strony (przegladarka na PC) albo "DNS rebinding": odrzucamy
+        o = self.headers.get("Origin")
+        return not self.host_ok() or (o is not None and o not in (f"http://localhost:{PORT[0]}", f"http://127.0.0.1:{PORT[0]}"))
+
     def do_GET(self):
+        if self.cross_site():
+            return self.send(403, "{}")
         LAST_SEEN[0] = time.time()
         path = self.path.split("?")[0]
         # Ustawienia na telefonie: to samo okno co na komputerze (ustawienia.html + panel.py)
@@ -859,7 +933,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", "0")
                 return self.end_headers()
             err = q.get("error") or spotify_api.finish_login(q.get("state", ""), q.get("code", ""))
-            msg = f"Nie udalo sie: {err}" if err else "Polaczono ze Spotify. Mozesz zamknac te karte, suwak na decku steruje teraz glosnoscia Spotify."
+            msg = html.escape(f"Nie udalo sie: {err}") if err else "Polaczono ze Spotify. Mozesz zamknac te karte, suwak na decku steruje teraz glosnoscia Spotify."
             page = (f'<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
                     f'<body style="font:16px system-ui;padding:24px;background:#111;color:#eee">'
                     f'<p>{msg}</p><p><a style="color:#1ed760" href="/">Wroc do decka</a></p>')
@@ -870,6 +944,18 @@ class Handler(BaseHTTPRequestHandler):
                                               "config": CONFIG_PATH.stat().st_mtime, "battery": baterie_z_nazwami(),
                                               "now": teraz_gra(), "claude": claude_stan(),
                                               "volume": suwak_glosnosci()}, ensure_ascii=False))
+        if path.startswith("/mp/"):
+            # Model dloni do gestow (MediaPipe): pobierany raz na komputer, potem z dysku
+            plik = mediapipe_plik(path[4:])
+            if not plik:
+                return self.send(404, "{}")
+            data = plik.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", MP_TYPY[plik.suffix])
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "max-age=31536000, immutable")
+            self.end_headers()
+            return self.wfile.write(data)
         if path == "/lyrics":
             return self.send(200, json.dumps(tekst_piosenki(), ensure_ascii=False))
         if path == "/cover":
@@ -897,6 +983,7 @@ class Handler(BaseHTTPRequestHandler):
                 "app_rows": cfg.get("app_rows", 1),     # ile rzedow aplikacji widac od razu (0 = wszystkie)
                 "ui_scale": cfg.get("ui_scale", 100),   # powiekszenie calego decka w % (male telefony)
                 "gestures": cfg.get("gestures", False),  # gesty z przedniej kamery telefonu (domyslnie wylaczone)
+                "vibrate": cfg.get("vibrate", True),     # wibracje telefonu po kliknieciu i gescie
                 # Bialy blysk po kliknieciu / przy odciszaniu (ustawiane w oknie "Deck - ustawienia")
                 "flash": cfg.get("flash", True), "flash_unmute": cfg.get("flash_unmute", True),
                 "buttons": [{"label": b.get("label", ""), "icon": b.get("icon", ""),
@@ -964,7 +1051,7 @@ class Handler(BaseHTTPRequestHandler):
                 if len(raw) < 65536:
                     raw += kawalek
                 zostalo -= len(kawalek)
-            if self.headers.get("X-Deck-Claude") != "1":
+            if self.headers.get("X-Deck-Claude") != "1" or self.cross_site():
                 return self.send(403, "{}")
             from urllib.parse import parse_qs
             q = parse_qs(self.path.split("?", 1)[1])
@@ -980,6 +1067,9 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             return self.send(413, '{"error":"za duzo danych"}')
         raw = self.rfile.read(n) if n else b""
+        # Kazdy POST tylko z decka: wlasny Host/Origin + naglowek X-Deck (strona z internetu nie wysle go bez zgody CORS)
+        if self.cross_site() or self.headers.get("X-Deck") != "1":
+            return self.send(403, '{"error":"brak dostepu"}')
         if ustawienia:
             # Tylko strona ustawien decka: wlasny Host + naglowek X-Deck (inna strona nie wysle go bez zgody CORS)
             if not self.host_ok() or self.headers.get("X-Deck") != "1":
@@ -1095,6 +1185,14 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, TypeError, AttributeError):
                 return self.send(400, '{"error":"zla glosnosc"}')
             return self.send(200, json.dumps(suwak_glosnosci(level)))
+        # Gesty z kamery: glosniej/ciszej o krok, w Spotify albo calego komputera (ustawienie "gesture_volume")
+        if self.path.split("?")[0] == "/volume-step":
+            try:
+                step = max(-20, min(20, float(json.loads(raw or b"{}").get("step"))))
+            except (ValueError, TypeError, AttributeError):
+                return self.send(400, '{"error":"zly krok"}')
+            cel = "system" if load_config().get("gesture_volume") == "system" else "spotify"
+            return self.send(200, json.dumps(suwak_glosnosci(step=step, target=cel)))
         # Suwak "teraz gra": przewin utwor do podanej sekundy
         if self.path.split("?")[0] == "/seek":
             try:

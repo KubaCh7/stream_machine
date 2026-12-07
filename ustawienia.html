@@ -788,10 +788,12 @@ function vDeck(data) {
         a.onclick = e => { if (!OPTIONS.spotify_client_id) { e.preventDefault(); setStatus('Najpierw wklej Client ID', true); } }; r.appendChild(a); }
       return r; })());
   const gest = section('Gesty z kamery',
-    switchRow('Steruj muzyką ruchem ręki', 'Przednia kamera telefonu. Kółko palcem w prawo = głośniej, w lewo = ciszej, machnięcie w prawo/lewo = następny/poprzedni, machnięcie w dół = pauza', OPTIONS.gestures === true, v => setOption('gestures', v)));
+    switchRow('Steruj muzyką ruchem ręki', 'Przednia kamera telefonu, dłoń ok. 30-60 cm od niej. Kółko palcem wskazującym w prawo = głośniej, w lewo = ciszej. Machnięcie otwartą dłonią w prawo/lewo = następny/poprzedni. Znak V (dwa palce) przytrzymany = pauza/graj. Za pierwszym razem komputer pobiera model dłoni (ok. 23 MB)', OPTIONS.gestures === true, v => setOption('gestures', v)),
+    segRow([['spotify', 'Spotify'], ['system', 'Cały komputer']], OPTIONS.gesture_volume || 'spotify', v => setOption('gesture_volume', v), 'Kółko palcem zmienia głośność'));
   const flash = section('Po kliknięciu',
     switchRow('Błysk po kliknięciu', 'Przycisk na chwilę jaśnieje, gdy komputer wykona akcję', OPTIONS.flash !== false, v => setOption('flash', v)),
-    switchRow('Błysk przy odciszaniu', 'Mikrofon, Deafen i Wycisz PC', OPTIONS.flash_unmute !== false, v => setOption('flash_unmute', v)));
+    switchRow('Błysk przy odciszaniu', 'Mikrofon, Deafen i Wycisz PC', OPTIONS.flash_unmute !== false, v => setOption('flash_unmute', v)),
+    switchRow('Wibracje', 'Telefon krótko wibruje po stuknięciu przycisku i po rozpoznanym geście', OPTIONS.vibrate !== false, v => setOption('vibrate', v)));
   // Baterie: wlasne nazwy urzadzen (puste = nazwa z urzadzenia)
   const names = {}; BATTERIES.forEach(b => { if (b.name) names[b.orig] = b.name; });
   const batRows = BATTERIES.map(b => {

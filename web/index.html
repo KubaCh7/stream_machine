@@ -8,6 +8,14 @@
 <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <title>Deck</title>
 <script>
+  // Kazdy POST z decka niesie naglowek X-Deck: serwer odrzuca zadania bez niego (ochrona przed obcymi stronami)
+  (function () {
+    const f = window.fetch.bind(window);
+    window.fetch = (u, o) => {
+      if (o && o.method && o.method.toUpperCase() !== 'GET') o = Object.assign({}, o, { headers: Object.assign({ 'X-Deck': '1' }, o.headers || {}) });
+      return f(u, o);
+    };
+  })();
   // Motyw przed pierwszym rysowaniem (bez mrugniecia): zapisany wybor albo motyw systemu
   (function () {
     var t = localStorage.getItem('deck-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -644,7 +652,10 @@
   }
   /* Gesty z kamery: kropka "kamera wlaczona" i dymek z rozpoznanym ruchem */
   #gdot { position: fixed; left: 10px; bottom: 10px; z-index: 35; width: 8px; height: 8px; border-radius: 50%; background: var(--w-green); opacity: .55; display: none; }
-  #gdot.on { display: block; }
+  #gdot.on { display: block; transition: transform .2s, opacity .2s, background .2s; }
+  #gdot.load { background: var(--w-muted, #888); animation: gpulse 1s ease-in-out infinite alternate; }
+  #gdot.hand { opacity: 1; transform: scale(1.6); }   /* dlon w kadrze: gesty slychaja */
+  @keyframes gpulse { from { opacity: .25; } to { opacity: .7; } }
   #gbub { position: fixed; left: 50%; top: 14px; z-index: 45; transform: translate(-50%, -20px); opacity: 0; pointer-events: none;
     background: rgba(20,20,22,.86); color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 700;
     transition: transform .35s cubic-bezier(.2,.9,.25,1.2), opacity .25s; }
@@ -818,7 +829,7 @@ function makeKey(b, i) {
     el.setPointerCapture(e.pointerId); el.classList.remove('fire', 'err'); el.classList.add('down'); held = false; t0 = Date.now();
     if (b.repeat && !b.state && !editable && !endtask) hold = setTimeout(repeatLoop, 380);
     if (b.state === 'mic' || b.state === 'deaf') hold = setTimeout(() => { held = true; el.classList.remove('down'); fixState(b.state); }, 650);
-    if (editable) hold = setTimeout(() => { held = true; el.classList.remove('down'); if (navigator.vibrate) navigator.vibrate(20); openEditor(i, b); }, 650);
+    if (editable) hold = setTimeout(() => { held = true; el.classList.remove('down'); buzz(20); openEditor(i, b); }, 650);
     // Zakoncz: przytrzymanie 5 s (pasek sie zapelnia) -> zamknij wszystkie aplikacje
     if (endtask) {
       el.classList.add('holding');
@@ -831,7 +842,7 @@ function makeKey(b, i) {
     if (needsSetup) return openEditor(i, b);
     if (b.double && Date.now() - armedAt > DOUBLE_MS) {
       armedAt = Date.now(); el.classList.add('armed'); l.textContent = 'Jeszcze raz';
-      if (navigator.vibrate) navigator.vibrate(8);
+      buzz(8);
       clearTimeout(armTimer); armTimer = setTimeout(() => { el.classList.remove('armed'); l.textContent = b.label; }, DOUBLE_MS);
       return;
     }
@@ -920,7 +931,7 @@ renamer.querySelector('form').addEventListener('submit', async e => {
 function wireBatteryHold(w, d) {
   let t = null;
   const clear = () => { clearTimeout(t); t = null; w.classList.remove('down'); };
-  w.addEventListener('pointerdown', () => { w.classList.add('down'); t = setTimeout(() => { clear(); if (navigator.vibrate) navigator.vibrate(20); openRename(d); }, 550); });
+  w.addEventListener('pointerdown', () => { w.classList.add('down'); t = setTimeout(() => { clear(); buzz(20); openRename(d); }, 550); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => w.addEventListener(ev, clear));
 }
 
@@ -1211,6 +1222,9 @@ document.getElementById('edCancel').addEventListener('click', closeEditor);
 edClear.addEventListener('click', () => saveButton({ clear: true }));
 editor.addEventListener('pointerdown', e => { if (e.target === editor) closeEditor(); });
 
+// Wibracja (mozna wylaczyc w ustawieniach: Po kliknieciu -> Wibracje)
+function buzz(p) { if (navigator.vibrate && !(cfg && cfg.vibrate === false)) navigator.vibrate(p); }
+
 // Komunikat na dole ekranu
 let toastTimer = null;
 function showToast(html, ms = 4000) {
@@ -1220,12 +1234,13 @@ function showToast(html, ms = 4000) {
 
 // Zakoncz: przytrzymanie 5 s -> zamknij wszystkie aplikacje (serwer chroni systemowe)
 async function closeAll(i, el) {
-  if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+  buzz([40, 60, 40]);
   try {
     const d = await (await fetch('/hold/' + i, { method: 'POST' })).json();
     el.classList.add('fire'); setTimeout(() => el.classList.remove('fire'), 200);
     const n = (d.closed || []).map(x => x.replace(/\.exe$/i, ''));
-    showToast(n.length ? `Zamykam: <b>${n.join(', ')}</b>` : 'Nie ma nic do zamknięcia');
+    const esc = t => t.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+    showToast(n.length ? `Zamykam: <b>${esc(n.join(', '))}</b>` : 'Nie ma nic do zamknięcia');
   } catch (e) { el.classList.add('err'); setTimeout(() => el.classList.remove('err'), 200); }
 }
 
@@ -1248,14 +1263,14 @@ function applyState(s) {
   renderVolume();
 }
 async function fixState(name) {
-  if (navigator.vibrate) navigator.vibrate([10, 40, 10]);
+  buzz([10, 40, 10]);
   try { const d = await (await fetch(`/state/${name}/toggle`, { method: 'POST' })).json(); applyState(d.state); } catch (e) {}
 }
 
 function flash(el) { el.classList.add('fire'); setTimeout(() => el.classList.remove('fire'), 160); }
 // quiet: kolejne powtorzenie przytrzymanego przycisku (bez blysku i wibracji)
 async function press(i, el, b, quiet) {
-  if (navigator.vibrate && !quiet) navigator.vibrate(14);
+  if (!quiet) buzz(14);
   const before = Object.assign({}, state);
   let ok = false;
   try {
@@ -1310,7 +1325,7 @@ cbanner.addEventListener('click', () => { cbHidden = cbanner.dataset.key || ''; 
 let cGone = 0;   // chwile po stuknieciu nie pokazujemy znow "skonczyl" (zanim serwer potwierdzi)
 cpill.addEventListener('click', () => {
   if (!/ (stop|idle)/.test(cpill.className)) return;
-  cGone = performance.now() + 4000; cpill.classList.add('gone'); if (navigator.vibrate) navigator.vibrate(8);
+  cGone = performance.now() + 4000; cpill.classList.add('gone'); buzz(8);
   fetch('/claude?e=seen', { method: 'POST', headers: { 'X-Deck-Claude': '1' }, body: '{}' }).then(() => setTimeout(poll, 250)).catch(() => {});
 });
 const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -1333,7 +1348,7 @@ function renderClaude(c) {
   if (want && key !== cbHidden) {
     cbanner.querySelector('span').textContent = claudeMsg(c.msg) + (c.proj ? ' · ' + c.proj : '');
     cbanner.querySelector('small').textContent = mmss(c.for);
-    if (!cbanner.classList.contains('on') && navigator.vibrate) navigator.vibrate([60, 80, 60]);
+    if (!cbanner.classList.contains('on')) buzz([60, 80, 60]);
     cbanner.dataset.key = key; cbanner.classList.add('on');
   } else if (!want) { cbanner.classList.remove('on'); cbHidden = ''; }
 }
@@ -1420,7 +1435,7 @@ function buildPlayer() {
     const on = player.classList.toggle('lyr');
     if (on) { if (lyrKey !== pKey) loadLyrics(pKey); else { lyrIdx = -2; pTick(); } } else dropLyrics();
   };
-  player.querySelectorAll('.pctrl button').forEach(b => b.onclick = () => { replay(b, 'hit', 120); if (navigator.vibrate) navigator.vibrate(10); pAct(b.dataset.a); });
+  player.querySelectorAll('.pctrl button').forEach(b => b.onclick = () => { replay(b, 'hit', 120); buzz(10); pAct(b.dataset.a); });
   const sk = player.querySelector('#pSeek');
   sk.addEventListener('input', () => { pSeeking = true; seeking = true; pShowPos(+sk.value); });
   sk.addEventListener('change', async () => {
@@ -1550,64 +1565,184 @@ function pTick() {
 }
 
 // ---------- Gesty z przedniej kamery telefonu (wlaczane w ustawieniach) ----------
-// Bez sztucznej inteligencji: roznica dwoch klatek 32x24 i srodek ruchu. Kolko = glosnosc, machniecie = utwor.
+// Prawdziwe sledzenie dloni (MediaPipe Hand Landmarker, 21 punktow), jak w BMW:
+//   kolko palcem wskazujacym w prawo = glosniej, w lewo = ciszej (krok co 60 stopni),
+//   machniecie otwarta dlonia w prawo/lewo = nastepny/poprzedni, "victoria" (dwa palce) przytrzymana = pauza/graj.
+// Gest liczy sie tylko, gdy w kadrze jest dlon blisko telefonu i spokojnie w nim byla (bez przypadkowych wyzwolen).
+// Model (~23 MB) komputer pobiera raz do folderu mediapipe/; laduje sie dopiero po wlaczeniu gestow.
 const gdot = mk('div'); gdot.id = 'gdot'; document.body.appendChild(gdot);
 const gbub = mk('div'); gbub.id = 'gbub'; document.body.appendChild(gbub);
-let G = null;
-function gSay(t) { gbub.textContent = t; gbub.classList.add('show'); clearTimeout(gSay.t); gSay.t = setTimeout(() => gbub.classList.remove('show'), 900); if (navigator.vibrate) navigator.vibrate(12); }
+let G = null, HL = null, HLp = null;
+function gSay(t, ms = 900) { gbub.textContent = t; gbub.classList.add('show'); clearTimeout(gSay.t); gSay.t = setTimeout(() => gbub.classList.remove('show'), ms); buzz(12); }
+async function handModel() {
+  if (HL) return HL;
+  if (!HLp) HLp = (async () => {
+    const mp = await import('/mp/vision_bundle.mjs');
+    const files = await mp.FilesetResolver.forVisionTasks('/mp');
+    const opt = d => ({ baseOptions: { modelAssetPath: '/mp/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 1,
+      minHandDetectionConfidence: 0.65, minHandPresenceConfidence: 0.65, minTrackingConfidence: 0.5 });
+    try { HL = await mp.HandLandmarker.createFromOptions(files, opt('GPU')); }
+    catch (e) { HL = await mp.HandLandmarker.createFromOptions(files, opt('CPU')); }
+    return HL;
+  })().catch(e => { HLp = null; throw e; });
+  return HLp;
+}
+
+// Silnik gestow: dostaje punkty dloni z kazdej klatki, wola emit('next'|'prev'|'vol_up'|'vol_down'|'play_pause')
+function GestureEngine(emit, aspect) {
+  const C = { minP: 0.07, maxP: 0.45, edge: 0.02, confirm: 3, arm: 300,
+    swipe: { win: 700, maxDur: 650, minDx: 1.2, minSpeed: 3.5, dom: 2, lin: 0.8, cool: 800, oppLock: 1600 },
+    rot: { minR: 0.22, maxR: 2.2, engage: 300, within: 2200, step: 60, maxD: 110, idle: 600 },
+    hold: 600, holdCool: 1500 };
+  const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const fs = {}; let pose = 'NONE', rawPose = 'NONE', poseN = 0;
+  let buf = [], tips = [], since = null, cool = 0, lockDir = null, lockUntil = 0, armedSwipe = true;
+  let rot = null, holdT = null, holdDone = false;
+  function finger(L, pip, tip, k) {            // wyprostowany / zgiety, z histereza
+    const r = d(L[0], L[tip]) / d(L[0], L[pip]);
+    fs[k] = fs[k] === 'ext' ? (r < 1.1 ? 'curl' : 'ext') : (r > 1.25 ? 'ext' : 'curl');
+    return fs[k] === 'ext';
+  }
+  function classify(L) {
+    const e = [finger(L, 6, 8, 'i'), finger(L, 10, 12, 'm'), finger(L, 14, 16, 'r'), finger(L, 18, 20, 'p')];
+    if (e.every(Boolean)) return 'OPEN';
+    if (e[0] && !e[1] && !e[2] && !e[3]) return 'POINT';
+    if (e[0] && e[1] && !e[2] && !e[3]) return 'VICTORY';
+    if (!e.some(Boolean)) return 'FIST';
+    return 'NONE';
+  }
+  function lost() { buf = []; tips = []; since = null; rot = null; holdT = null; holdDone = false; pose = rawPose = 'NONE'; poseN = 0; }
+  function rotation(t, P) {
+    const n = tips.length; if (n < 2) return;
+    // srodek kolka = srednia pozycja czubka palca z ostatniej sekundy
+    const cx = tips.reduce((s, p) => s + p.x, 0) / n, cy = tips.reduce((s, p) => s + p.y, 0) / n;
+    const r = tips.reduce((s, p) => s + Math.hypot(p.x - cx, p.y - cy), 0) / n / P;
+    const a = tips[n - 2], b = tips[n - 1];
+    if (!rot) rot = { sum: 0, start: t, last: t, on: false, acc: 0, pos: 0, neg: 0 };
+    if (t - rot.last > C.rot.idle) rot = { sum: 0, start: t, last: t, on: false, acc: 0, pos: 0, neg: 0 };
+    if (r < C.rot.minR || r > C.rot.maxR || n < 4) return;
+    let da = wrap(Math.atan2(b.y - cy, b.x - cx) - Math.atan2(a.y - cy, a.x - cx)) * 180 / Math.PI;
+    if (Math.abs(da) > C.rot.maxD || Math.abs(da) < 2) return;
+    rot.last = t; if (da > 0) rot.pos++; else rot.neg++;
+    if (!rot.on) {
+      rot.sum += da;
+      if (t - rot.start > C.rot.within) { rot.sum = da; rot.start = t; rot.pos = rot.neg = 0; }
+      // start po 300 stopniach w jedna strone (jak "jedno kolko" w BMW), 80% krokow w tym samym kierunku
+      if (Math.abs(rot.sum) >= C.rot.engage && Math.max(rot.pos, rot.neg) >= 0.8 * (rot.pos + rot.neg)) {
+        rot.on = true; rot.acc = 0; emit(rot.sum > 0 ? 'vol_up' : 'vol_down');
+      }
+      return;
+    }
+    rot.acc += da;                                // dalej krecisz = kolejne kroki co 60 stopni
+    while (rot.acc >= C.rot.step) { rot.acc -= C.rot.step; emit('vol_up'); }
+    while (rot.acc <= -C.rot.step) { rot.acc += C.rot.step; emit('vol_down'); }
+  }
+  function swipe(t) {
+    const S = C.swipe, b = buf; if (b.length < 3) return false;
+    let i0 = 0;                                   // poczatek ruchu: ostatnia wolna klatka
+    for (let i = b.length - 2; i > 0; i--) {
+      const v = Math.hypot(b[i].x - b[i - 1].x, b[i].y - b[i - 1].y) / b[i].P / Math.max(.001, (b[i].t - b[i - 1].t) / 1000);
+      if (v < 1) { i0 = i; break; }
+    }
+    const s = b[i0], e = b[b.length - 1], dur = e.t - s.t;
+    if (dur <= 0 || dur > S.maxDur) return false;
+    for (let i = i0 + 1; i < b.length; i++) if (b[i].t - b[i - 1].t > 330) return false;   // dziura w sledzeniu
+    const Pm = (s.P + e.P) / 2, dx = (e.x - s.x) / Pm, dy = (e.y - s.y) / Pm;
+    let path = 0; for (let i = i0 + 1; i < b.length; i++) path += Math.hypot(b[i].x - b[i - 1].x, b[i].y - b[i - 1].y) / Pm;
+    if (Math.abs(dx) < S.minDx || Math.abs(dx) / (dur / 1000) < S.minSpeed) return false;
+    if (Math.abs(dx) < S.dom * Math.abs(dy) || Math.hypot(dx, dy) / path < S.lin) return false;
+    if (Math.abs(e.P - s.P) / s.P > 0.35) return false;
+    const dir = dx > 0 ? 'right' : 'left';
+    if (lockDir && dir !== lockDir && t < lockUntil) return false;   // powrot reki po machnieciu
+    emit(dir === 'right' ? 'next' : 'prev');
+    cool = t + S.cool; lockDir = dir; lockUntil = t + S.oppLock; armedSwipe = false; buf = [];
+    return true;
+  }
+  this.update = (raw, t) => {
+    if (!raw) return lost(), false;
+    const L = raw.map(p => ({ x: (1 - p.x) * aspect, y: p.y }));   // lustro: Twoje "w prawo" to w prawo
+    const P = d(L[0], L[9]);
+    const inside = raw.every(p => p.x > C.edge && p.x < 1 - C.edge && p.y > C.edge && p.y < 1 - C.edge);
+    if (P < C.minP || P > C.maxP || !inside) return lost(), false;
+    const last = buf[buf.length - 1];
+    if (last && Math.abs(P - last.P) / last.P > 0.35) { buf = []; tips = []; rot = null; }
+    const p = classify(L);
+    if (p === rawPose) poseN++; else { rawPose = p; poseN = 1; }
+    if (poseN >= C.confirm) pose = p;
+    const c = { x: (L[0].x + L[5].x + L[9].x + L[17].x) / 4, y: (L[0].y + L[5].y + L[9].y + L[17].y) / 4 };
+    buf.push({ t, x: c.x, y: c.y, P }); while (buf.length && t - buf[0].t > C.swipe.win) buf.shift();
+    if (p === 'POINT') { tips.push({ t, x: L[8].x, y: L[8].y }); while (tips.length && t - tips[0].t > 1000) tips.shift(); }
+    else if (pose !== 'POINT') { tips = []; rot = null; }
+    since = since == null ? t : since;
+    if (t - since < C.arm) return true;            // dlon musi chwile byc w kadrze, zanim cokolwiek zadziala
+    const n = buf.length, sp = n > 1 ? Math.hypot(buf[n - 1].x - buf[n - 2].x, buf[n - 1].y - buf[n - 2].y) / P / Math.max(.001, (buf[n - 1].t - buf[n - 2].t) / 1000) : 0;
+    if (pose === 'POINT' || p === 'POINT') { rotation(t, P); return true; }
+    if (t < cool) return true;
+    if (!armedSwipe && sp < 1) armedSwipe = true;
+    if (armedSwipe && (p === 'OPEN' || pose === 'OPEN') && swipe(t)) return true;
+    // dwa palce (V) przytrzymane 0,6 s, prawie bez ruchu = pauza/graj (raz na przytrzymanie)
+    if (pose === 'VICTORY' && sp < 1.5) {
+      if (holdT == null) holdT = t;
+      if (!holdDone && t - holdT >= C.hold) { holdDone = true; cool = t + C.holdCool; emit('play_pause'); }
+    } else if (pose !== 'VICTORY') { holdT = null; holdDone = false; }
+    return true;
+  };
+}
+
+function gVolume(step) {
+  fetch('/volume-step', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ step }) })
+    .then(r => r.json()).then(d => { if (d && d.level != null) { gSay((step > 0 ? 'Głośniej ↻ ' : '↺ Ciszej ') + Math.round(d.level) + '%'); VOL = d.level; } else gSay(step > 0 ? 'Głośniej ↻' : '↺ Ciszej'); })
+    .catch(() => {});
+}
+function gEmit(a) {
+  if (a === 'vol_up' || a === 'vol_down') return gVolume(a === 'vol_up' ? 4 : -4);
+  if (a === 'next') gSay('Następny ⏭'); else if (a === 'prev') gSay('⏮ Poprzedni'); else gSay(NOW && NOW.playing ? 'Pauza ⏸' : 'Graj ▶');
+  pAct(a);
+}
+
 async function gestures(on) {
   on = !!on && document.visibilityState === 'visible';
   if (on === !!G) return;
-  if (!on) { G.stop(); G = null; gdot.classList.remove('on'); return; }
+  if (!on) { G.stop(); G = null; gdot.className = ''; return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('Gesty: ta przeglądarka nie daje dostępu do kamery. Zaktualizuj apkę Deck.', 5000); return; }
   G = { stop() { this.dead = true; } };
   const me = G;
-  let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 160, height: 120, frameRate: { max: 15 } }, audio: false }); }
-  catch (e) { G = null; showToast('Gesty: brak dostępu do kamery (' + (e.name || 'błąd') + '). Zezwól apce Deck na aparat.', 5000); return; }
+  gdot.className = 'on load';
+  let stream, model;
+  try {
+    const t0 = performance.now();
+    const firstTime = !HL && !HLp;
+    const mp = handModel();
+    if (firstTime) setTimeout(() => { if (!HL && !me.dead) showToast('Gesty: ładuję model dłoni (za pierwszym razem komputer pobiera ok. 23 MB)…', 6000); }, 1500);
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { max: 15 } }, audio: false });
+    model = await mp;
+  } catch (e) {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    G = null; gdot.className = '';
+    const cam = e && /NotAllowed|NotFound|NotReadable|Overconstrained|Security/.test(e.name || '');
+    showToast(cam ? 'Gesty: brak dostępu do kamery (' + e.name + '). Zezwól apce Deck na aparat.' : 'Gesty: nie udało się załadować modelu dłoni. Komputer musi mieć internet przy pierwszym włączeniu.', 6000);
+    return;
+  }
   if (me.dead) { stream.getTracks().forEach(t => t.stop()); return; }
   const v = mk('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.srcObject = stream; v.play().catch(() => {});
-  const W = 32, H = 24, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const ctx = c.getContext('2d', { willReadFrequently: true });
-  let prev = null, hist = [], quiet = 0, cool = 0;
-  const wrap = a => a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a;
-  const timer = setInterval(() => {
-    if (v.readyState < 2) return;
-    ctx.drawImage(v, 0, 0, W, H);
-    const px = ctx.getImageData(0, 0, W, H).data, g = new Uint8Array(W * H);
-    for (let i = 0; i < W * H; i++) g[i] = (px[i * 4] * 3 + px[i * 4 + 1] * 6 + px[i * 4 + 2]) / 10;
-    const now = performance.now();
-    if (prev) {
-      let n = 0, sx = 0, sy = 0;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (Math.abs(g[i] - prev[i]) > 28) { n++; sx += x; sy += y; } }
-      if (n >= 6 && n <= W * H * 0.45) {           // reka w ruchu (nie caly obraz: np. zmiana swiatla)
-        hist.push({ x: 1 - sx / n / W, y: sy / n / H, t: now }); quiet = now;   // x odbity: jak w lustrze
-        hist = hist.filter(p => now - p.t < 1600);
-      } else if (now - quiet > 350) hist = [];
+  const st = stream.getVideoTracks()[0].getSettings();
+  const eng = new GestureEngine(gEmit, (st.width && st.height) ? st.width / st.height : 4 / 3);
+  let timer = 0, lastTs = 0, hand = false;
+  const tick = () => {
+    if (me.dead) return;
+    let seen = false;
+    if (v.readyState >= 2) {
+      let ts = performance.now(); if (ts <= lastTs) ts = lastTs + 1; lastTs = ts;
+      try { const r = model.detectForVideo(v, ts); seen = eng.update(r.landmarks && r.landmarks[0], ts); } catch (e) {}
     }
-    prev = g;
-    if (now < cool || hist.length < 3) return;
-    // Machniecie: szybki ruch w jedna strone
-    const w = hist.filter(p => now - p.t < 480);
-    if (w.length >= 3) {
-      const dx = w[w.length - 1].x - w[0].x, dy = w[w.length - 1].y - w[0].y;
-      const mono = w.every((p, k) => k === 0 || Math.sign(p.x - w[k - 1].x) === Math.sign(dx) || Math.abs(p.x - w[k - 1].x) < 0.03);
-      if (Math.abs(dx) > 0.42 && Math.abs(dx) > 2 * Math.abs(dy) && mono) { gSay(dx > 0 ? 'Następny ⏭' : '⏮ Poprzedni'); pAct(dx > 0 ? 'next' : 'prev'); hist = []; cool = now + 1000; return; }
-      if (dy > 0.42 && dy > 2 * Math.abs(dx)) { gSay(NOW && NOW.playing ? 'Pauza ⏸' : 'Graj ▶'); pAct('play_pause'); hist = []; cool = now + 1000; return; }
-    }
-    // Kolko palcem: suma katow wokol srodka ruchu (w prawo = glosniej, w lewo = ciszej)
-    if (hist.length >= 6) {
-      const cx = hist.reduce((s, p) => s + p.x, 0) / hist.length, cy = hist.reduce((s, p) => s + p.y, 0) / hist.length;
-      const r = hist.reduce((s, p) => s + Math.hypot(p.x - cx, p.y - cy), 0) / hist.length;
-      if (r > 0.05) {
-        let sum = 0;
-        for (let k = 1; k < hist.length; k++) sum += wrap(Math.atan2(hist[k].y - cy, hist[k].x - cx) - Math.atan2(hist[k - 1].y - cy, hist[k - 1].x - cx));
-        if (Math.abs(sum) > Math.PI * 1.4) { const upv = sum > 0; gSay(upv ? 'Głośniej ↻' : '↺ Ciszej'); pAct(upv ? 'vol_up' : 'vol_down'); hist = hist.slice(-2); cool = now + 250; }
-      }
-    }
-  }, 90);
-  me.stop = () => { me.dead = true; clearInterval(timer); stream.getTracks().forEach(t => t.stop()); v.srcObject = null; };
-  gdot.classList.add('on');
+    if (seen !== hand) { hand = seen; gdot.className = hand ? 'on hand' : 'on'; }
+    // Bez dloni 5 klatek/s (oszczednie), z dlonia 12-15/s (plynne sledzenie)
+    timer = setTimeout(tick, hand ? 66 : 200);
+  };
+  gdot.className = 'on';
+  tick();
+  me.stop = () => { me.dead = true; clearTimeout(timer); stream.getTracks().forEach(t => t.stop()); v.srcObject = null; };
 }
 document.addEventListener('visibilitychange', () => gestures(cfg && cfg.gestures));
 
