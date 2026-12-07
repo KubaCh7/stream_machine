@@ -151,7 +151,8 @@ def opcje(cfg):
             "columns_landscape": cfg.get("columns_landscape", 5), "columns_portrait": cfg.get("columns_portrait", 3),
             "volume_target": cfg.get("volume_target", "spotify"), "now_source": cfg.get("now_source", "spotify"),
             "ui_scale": cfg.get("ui_scale", 100), "spotify_client_id": cfg.get("spotify_client_id", ""),
-            "spotify_connected": spotify_api.connected(), "port": cfg.get("port", 8080)}
+            "spotify_connected": spotify_api.connected(), "port": cfg.get("port", 8080),
+            "auto_update": cfg.get("auto_update", True)}
 
 
 def get(path):
@@ -173,6 +174,9 @@ def post(path, body):
     if not isinstance(body, dict):
         return 400, {"error": "Zle dane"}
     try:
+        if path == "/api/update":
+            r = deck.aktualizuj()
+            return (200 if r["ok"] else 400), ({"ok": True, "msg": r["msg"]} if r["ok"] else {"error": r["msg"]})
         if path == "/api/buttons":
             with deck.CONFIG_LOCK:
                 if body.get("version") != mtime():
@@ -197,7 +201,7 @@ def post(path, body):
         if path == "/api/options":
             with deck.CONFIG_LOCK:
                 cfg = deck.load_config()
-                for k in ("flash", "flash_unmute"):
+                for k in ("flash", "flash_unmute", "auto_update"):
                     if isinstance(body.get(k), bool):
                         cfg[k] = body[k]
                 if body.get("now_source") in ("spotify", "wszystko"):

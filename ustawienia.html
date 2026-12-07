@@ -809,9 +809,17 @@ function vDeck(data) {
   const adv = section('Zaawansowane',
     (() => { const r = textRow('Kolumny, telefon poziomo'); r.appendChild(stepper(OPTIONS.columns_landscape || 5, 3, 10, v => setOption('columns_landscape', v))); return r; })(),
     (() => { const r = textRow('Kolumny, telefon pionowo'); r.appendChild(stepper(OPTIONS.columns_portrait || 3, 2, 6, v => setOption('columns_portrait', v))); return r; })());
+  const upd = section('Aktualizacje',
+    (() => { const r = textRow('Sprawdź aktualizacje', 'Pobiera najnowszą wersję decka z GitHuba');
+      const b = btn('pill', 'Sprawdź', async () => { b.disabled = true; setStatus('Sprawdzam…');
+        try { const { ok, d } = await api('/api/update', {}); setStatus(ok ? d.msg : (d.error || 'Nie udało się'), !ok); }
+        catch (e) { setStatus('Brak połączenia z deckiem.', true); }
+        b.disabled = false; });
+      r.appendChild(b); return r; })(),
+    switchRow('Automatycznie raz dziennie', 'Sprawdza po włączeniu komputera i potem co 24 godziny', OPTIONS.auto_update !== false, v => setOption('auto_update', v)));
   const foot = el('div', 'sec'); foot.appendChild(el('p', 'note', 'Zmiany zapisują się same. Telefon wczyta je od razu.'));
   const hd = data && data.inline ? head(null, 'Cały deck') : head(null, 'Ustawienia decka', null, doneBtn());
-  return [hd, look, volSec, flash, bats, grp, adv, foot];
+  return [hd, look, volSec, flash, bats, grp, adv, upd, foot];
 }
 
 // ---------- Ikony stron i obrazki z urzadzenia ----------

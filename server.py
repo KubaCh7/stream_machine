@@ -1163,32 +1163,72 @@ def pilnuj_baterii():
         time.sleep(5)
 
 
+GIT_ENV = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
+
+
+def _git(*a, timeout=90):
+    r = subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True, timeout=timeout,
+                       env=GIT_ENV, creationflags=NO_WINDOW)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def aktualizuj():
+    """git pull (przycisk "Sprawdz aktualizacje" i raz dziennie). Zwraca {"ok", "msg"}."""
+    if FROZEN:
+        return {"ok": False, "msg": "Deck.exe nie aktualizuje sie sam. Uruchamiaj deck przez start.bat."}
+    if not (ROOT / ".git").exists():
+        return {"ok": False, "msg": "Ten folder nie jest z git clone, wiec nie ma skad pobrac zmian."}
+    try:
+        przed = _git("rev-parse", "HEAD")
+        if _git("pull", "--ff-only", "--quiet") is None:
+            return {"ok": False, "msg": "Nie udalo sie pobrac zmian (brak internetu albo lokalne zmiany w kodzie)."}
+        po = _git("rev-parse", "HEAD")
+    except (OSError, subprocess.SubprocessError):
+        return {"ok": False, "msg": "Brak gita na komputerze."}
+    if po == przed:
+        return {"ok": True, "msg": "Masz najnowsza wersje."}
+    return {"ok": True, "msg": "Zaktualizowano. Deck odswiezy sie za chwile."}
+
+
+def _rewizja():
+    """Aktualny commit odczytany z plikow .git (bez odpalania gita)."""
+    try:
+        head = (ROOT / ".git" / "HEAD").read_text().strip()
+        if head.startswith("ref: "):
+            ref = ROOT / ".git" / head[5:]
+            if ref.exists():
+                return ref.read_text().strip()
+            for line in (ROOT / ".git" / "packed-refs").read_text().splitlines():
+                if line.endswith(" " + head[5:]):
+                    return line.split()[0]
+        return head
+    except OSError:
+        return None
+
+
 def auto_aktualizacja(server):
-    """Co 2 minuty git pull (tylko wersja z Pythona w folderze z gita). Strona i ustawienia odswiezaja sie same,
-    a po zmianie plikow .py serwer uruchamia sie od nowa. Wylaczenie: "auto_update": false w config.json."""
+    """Raz po starcie i potem co 24 h git pull (wylaczenie: "auto_update": false w config.json).
+    Strona i ustawienia odswiezaja sie same; po zmianie plikow .py serwer uruchamia sie od nowa."""
     if FROZEN or not (ROOT / ".git").exists():
         return
-    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
-
-    def git(*a):
-        r = subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True, timeout=90,
-                           env=env, creationflags=NO_WINDOW)
-        return r.stdout.strip() if r.returncode == 0 else None
-
+    start = _rewizja()
+    nastepny = time.time() + 60
     while True:
-        time.sleep(120)
+        time.sleep(10)
         try:
-            if not load_config().get("auto_update", True):
-                continue
-            przed = git("rev-parse", "HEAD")
-            if przed is None or git("pull", "--ff-only", "--quiet") is None:
-                continue
-            po = git("rev-parse", "HEAD")
-            if po and po != przed and any(f.endswith(".py") for f in (git("diff", "--name-only", przed, po) or "").split()):
-                server.shutdown()          # zwalnia port dla nowego procesu
-                server.server_close()
-                subprocess.Popen([sys.executable, str(ROOT / "server.py")], cwd=str(ROOT), creationflags=NO_WINDOW)
-                os._exit(0)
+            if time.time() >= nastepny:
+                nastepny = time.time() + 24 * 3600
+                if load_config().get("auto_update", True):
+                    aktualizuj()
+            teraz = _rewizja()          # zmiana po pull (z tego watku albo z przycisku w ustawieniach)
+            if teraz and start and teraz != start:
+                zmiany = _git("diff", "--name-only", start, teraz) or ""
+                start = teraz
+                if any(f.endswith(".py") for f in zmiany.split()):
+                    server.shutdown()          # zwalnia port dla nowego procesu
+                    server.server_close()
+                    subprocess.Popen([sys.executable, str(ROOT / "server.py")], cwd=str(ROOT), creationflags=NO_WINDOW)
+                    os._exit(0)
         except (OSError, subprocess.SubprocessError, ValueError):
             pass
 
