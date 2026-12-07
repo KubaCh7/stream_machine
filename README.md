@@ -1,5 +1,11 @@
 # stream_machine
 
+> **Nowość: wersja łączona kodem QR przez Wi‑Fi** ([stream_machine_qr](https://github.com/KubaCh7/stream_machine_qr)). Na Macu instalujesz i aktualizujesz ją jednym poleceniem w Terminalu (telefon na kablu):
+>
+> ```
+> bash -c "$(curl -fsSL https://raw.githubusercontent.com/KubaCh7/stream_machine_qr/main/instaluj.sh)"
+> ```
+
 Stream deck z telefonu z Androidem: telefon podłączony kablem USB pokazuje przyciski, a komputer wykonuje akcje (muzyka, głośność, mikrofon i deafen w Discordzie, pulpit, otwieranie aplikacji i stron, zamykanie aplikacji). Działa na **Windowsie i macOS**.
 
 <p align="center">
