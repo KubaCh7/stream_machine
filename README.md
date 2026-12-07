@@ -48,7 +48,7 @@ pyinstaller --onefile --noconsole --name "Deck ustawienia" --icon ustawienia.ico
    - **Automatyzacja**: Terminal → System Events (zamykanie aplikacji przyciskiem „Zakończ”).
 5. Na telefonie otwórz `http://localhost:8080` albo zainstaluj `Deck.apk`.
 
-Na Macu przycisk „Pulpit” (Win+D) robi „Pokaż biurko” (F11), a „Zakończ” zamyka aplikacje jak Cmd+Q. Zamiast Brave jest **Safari**: przycisk Brave pokazuje się jako Safari z jego ikoną, a strony otwierają się w Safari (prywatne w oknie prywatnym, do tego potrzebna zgoda Dostępność).
+Na Macu przycisk „Pulpit” (Win+D) robi „Pokaż biurko” przez Mission Control (bez zgody Dostępność, F11 tylko zapasowo). Widżet „teraz gra”, play, następny, poprzedni, przewijanie i suwak „tylko Spotify” sterują Spotify przez AppleScript: za pierwszym razem macOS zapyta o zgodę na sterowanie Spotify (Automatyzacja), kliknij OK. „Zakończ” zamyka aplikacje jak Cmd+Q. Zamiast Brave jest **Safari**: przycisk Brave pokazuje się jako Safari z jego ikoną, a strony otwierają się w Safari (prywatne w oknie prywatnym, do tego potrzebna zgoda Dostępność).
 
 ## Ustawienia przycisków
 

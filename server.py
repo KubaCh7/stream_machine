@@ -561,6 +561,9 @@ def audio(level=None):
 
 def spotify_mac(level=None, step=None):
     """Glosnosc samego Spotify na Macu (AppleScript); None, gdy Spotify nie jest wlaczony."""
+    import muzyka
+    if not muzyka.TerazGraMac.dziala():
+        return None          # Spotify wylaczony (bez pytania "Gdzie jest Spotify?")
     skrypt = 'if application "Spotify" is running then tell application "Spotify" to get sound volume'
     if level is not None or step is not None:
         cel = "(sound volume + (%d))" % int(step) if step is not None else str(int(max(0, min(100, float(level)))))
@@ -975,7 +978,7 @@ class Handler(BaseHTTPRequestHandler):
                     przed = dict(STATE)
                 # Poprzedni / Play / Nastepny przy widzecie "tylko Spotify": sterujemy sesja Spotify (nie tym, co gra w przegladarce)
                 b0 = buttons[i]
-                if TERAZ and b0.get("action") == "key" and b0.get("keys") in (["play_pause"], ["next"], ["prev"])                         and load_config().get("now_source", "spotify") == "spotify" and hasattr(TERAZ, "steruj"):
+                if TERAZ and b0.get("action") == "key" and b0.get("keys") in (["play_pause"], ["next"], ["prev"])                         and (MAC or load_config().get("now_source", "spotify") == "spotify") and hasattr(TERAZ, "steruj"):
                     TERAZ.zrodlo = "spotify"
                     if TERAZ.steruj(b0["keys"][0]):
                         return self.send(200, json.dumps({"ok": True, "state": current_state(fresh=True)}))

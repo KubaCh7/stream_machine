@@ -320,8 +320,129 @@ class TerazGra:
         return r.returncode == 0
 
 
+MAC = sys.platform == "darwin"
+
+# Spotify na Macu: jeden osascript zwraca stan, tytul, wykonawce, dlugosc (ms), pozycje (s), okladke i id utworu
+OSA_SPOTIFY = """tell application "Spotify"
+set t to current track
+return (player state as text) & linefeed & (name of t) & linefeed & (artist of t) & linefeed & ((duration of t) as text) & linefeed & ((player position) as text) & linefeed & (artwork url of t) & linefeed & (id of t)
+end tell"""
+OSA_STERUJ = {"play_pause": "playpause", "next": "next track", "prev": "previous track"}
+
+
+class TerazGraMac:
+    """"Teraz gra" na macOS: Spotify przez AppleScript (bez dodatkowych bibliotek).
+    Najpierw pgrep, zeby nie budzic Spotify i nie wywolac okna "Gdzie jest Spotify?", gdy go nie ma."""
+
+    zrodlo = "spotify"
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.stan, self.kiedy = None, 0.0
+        self.okladka, self.wersja = b"", ""
+        self.ostatnio_uzyte = 0.0
+        self.watek = None
+        self.utwor = ""
+
+    @staticmethod
+    def dziala():
+        try:
+            return subprocess.run(["pgrep", "-x", "Spotify"], capture_output=True, timeout=3).returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+
+    @staticmethod
+    def _osa(skrypt, *argv):
+        r = subprocess.run(["osascript", "-e", skrypt, *argv], capture_output=True, text=True, timeout=5)
+        return r.stdout.rstrip("\n") if r.returncode == 0 else None
+
+    def _start(self):
+        if self.watek and self.watek.is_alive():
+            return
+        self.watek = threading.Thread(target=self._petla, daemon=True)
+        self.watek.start()
+
+    def _petla(self):
+        while time.time() - self.ostatnio_uzyte < 120:
+            d = {"none": True}
+            try:
+                out = self._osa(OSA_SPOTIFY) if self.dziala() else None
+                p = out.split("\n") if out else []
+                if len(p) >= 7 and p[1]:
+                    liczba = lambda s: float(s.strip().replace(",", ".") or 0)
+                    d = {"app": "Spotify", "title": p[1], "artist": p[2], "pos": round(liczba(p[4]), 1),
+                         "dur": round(liczba(p[3]) / 1000, 1), "playing": p[0].strip() == "playing", "seek": True}
+                    if p[6] != self.utwor:
+                        self.utwor = p[6]
+                        self._okladka(p[5])
+            except Exception:
+                pass
+            with self.lock:
+                self.stan, self.kiedy = d, time.time()
+            time.sleep(1)
+        with self.lock:
+            self.stan = None
+        self.utwor = ""
+
+    def _okladka(self, url):
+        raw = b""
+        if url.startswith("https://"):
+            try:
+                import urllib.request
+                with urllib.request.urlopen(url, timeout=5) as r:
+                    raw = r.read(600_001)
+                if len(raw) > 600_000:
+                    raw = b""
+            except Exception:
+                raw = b""
+        with self.lock:
+            self.okladka = raw
+            self.wersja = hashlib.sha1(raw).hexdigest()[:10] if raw else ""
+
+    def zatrzymaj(self):
+        self.ostatnio_uzyte = 0
+
+    def teraz(self):
+        self.ostatnio_uzyte = time.time()
+        self._start()
+        with self.lock:
+            d = dict(self.stan) if self.stan else None
+            kiedy, wersja = self.kiedy, self.wersja
+        if not d or d.get("none"):
+            return None
+        if d.get("playing") and d.get("dur"):
+            d["pos"] = round(min(d["dur"], d["pos"] + (time.time() - kiedy)), 1)
+        d["appName"] = "Spotify"
+        d["cover"] = wersja
+        return d
+
+    def przewin(self, sekundy):
+        if not self.dziala():
+            return False
+        sekundy = max(0, int(float(sekundy)))
+        ok = self._osa('on run argv\ntell application "Spotify" to set player position to (item 1 of argv as integer)\nend run',
+                       str(sekundy)) is not None
+        with self.lock:
+            if ok and self.stan and not self.stan.get("none"):
+                self.stan["pos"] = sekundy; self.kiedy = time.time()
+        return ok
+
+    def steruj(self, akcja):
+        """Play/Pauza, Nastepny, Poprzedni prosto w Spotify. False = Spotify nie jest wlaczony."""
+        if akcja not in OSA_STERUJ or not self.dziala():
+            return False
+        ok = self._osa('tell application "Spotify" to ' + OSA_STERUJ[akcja]) is not None
+        if ok and akcja == "play_pause":
+            with self.lock:
+                if self.stan and not self.stan.get("none"):
+                    self.stan["playing"] = not self.stan.get("playing"); self.kiedy = time.time()
+        return ok
+
+
 def nowa():
-    """Lekka wersja (PyWinRT), a gdy jej nie ma - zapasowa przez PowerShell."""
+    """Windows: lekka wersja (PyWinRT), a gdy jej nie ma - zapasowa przez PowerShell. macOS: Spotify przez AppleScript."""
+    if MAC:
+        return TerazGraMac()
     return TerazGraWinRT() if PYWINRT else TerazGra()
 
 

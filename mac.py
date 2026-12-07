@@ -88,6 +88,21 @@ def system_muted():
         return False
 
 
+MISSION_CONTROL = ("/System/Applications/Mission Control.app/Contents/MacOS/Mission Control",
+                   "/Applications/Mission Control.app/Contents/MacOS/Mission Control")
+
+
+def pokaz_biurko():
+    """"Pokaz biurko" przez Mission Control z argumentem 1 (bez wciskania F11, bez zgody Dostepnosc).
+    Drugie wywolanie przywraca okna, tak jak Win+D na Windowsie."""
+    import os
+    for p in MISSION_CONTROL:
+        if os.path.isfile(p):
+            subprocess.Popen([p, "1"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return True
+    return False
+
+
 def press_keys(names):
     keys = [n.lower() for n in names]
     if len(keys) == 1 and keys[0] in MEDIA:
@@ -96,8 +111,10 @@ def press_keys(names):
         return change_volume(VOLUME[keys[0]])
     if keys == ["mute"]:
         return toggle_mute()
-    if sorted(keys) == ["d", "win"]:           # Win+D (pulpit) = na Macu "Pokaz biurko" (F11)
-        keys = ["f11"]
+    if sorted(keys) == ["d", "win"]:           # Win+D (pulpit) = na Macu "Pokaz biurko"
+        if pokaz_biurko():
+            return
+        keys = ["f11"]                         # zapasowo klawisz F11 (wymaga zgody Dostepnosc)
     mods = [MODS[k] for k in keys if k in MODS]
     main = [k for k in keys if k not in MODS]
     if len(main) != 1 or main[0] not in KEYCODE:
