@@ -1164,7 +1164,7 @@ def tekst_piosenki():
             wynik = {"instrumental": True}
     except Exception:
         return {"error": True}        # bez cache: sprobuje znowu przy nastepnym otwarciu
-    if len(_TEKSTY) > 200:
+    if len(_TEKSTY) > 30:
         _TEKSTY.clear()
     _TEKSTY[key] = wynik
     return wynik

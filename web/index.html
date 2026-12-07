@@ -324,11 +324,14 @@
   #skin { display: none !important; }
   main.wdeck { display: flex; flex-direction: column; gap: 16px; overflow: hidden; letter-spacing: -0.01em; }
   .wtop { display: grid; grid-template-columns: 1.35fr 1.25fr 0.85fr; gap: 14px; flex: none; height: 160px; }
+  .wtop > * { min-width: 0; }
   .wcard { background: var(--w-card); border-radius: 28px; box-shadow: var(--w-shadow), inset 0 1px 0 var(--w-edge); /* taste-skill-ignore: miekka glebia widzetu (wybor uzytkownika: premium, jak iOS) */
     padding: 13px 16px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: hidden; }
   .wcard header { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 22px; flex: none; }
-  .wcard h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--w-muted); white-space: nowrap; }
+  .wcard h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--w-muted); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .wcard .hdr-tools { margin: 0 -6px 0 auto; gap: 4px; }
+  .wcard .hdr-tools { flex: none; }
+  .wcard.narrow .hdr-tools { gap: 0; } .wcard.narrow .theme { width: 24px; }
   .wcard .theme { background: transparent; color: var(--w-muted); width: 28px; height: 28px; }
   .wcard .theme svg { width: 17px; height: 17px; }
   .wcard .install { background: transparent; width: 28px; height: 28px; padding: 0; justify-content: center; color: var(--w-muted); }
@@ -389,6 +392,17 @@
   .wdeck .k-tog .lbl { font-size: 14px; font-weight: 600; color: var(--w-ink); }
   .wdeck .k-tog .sub { font-size: 12.5px; color: var(--w-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wdeck .k-tog .sub[data-off]::before { content: attr(data-off); }
+  /* Gdy nazwy sie nie mieszcza (maly ekran / duzy Rozmiar): mniejsza ikona, a jak dalej za malo miejsca, ikona nad nazwa */
+  .wtoggles.tight { gap: 6px 6px; }
+  .wtoggles.tight .k-tog { gap: 7px; }
+  .wtoggles.tight .k-tog .ico { width: 34px; height: 34px; padding: 8px; }
+  .wtoggles.tight .k-tog .ico.app { padding: 6px; }
+  .wtoggles.tight .k-tog .lbl { font-size: 13px; }
+  .wtoggles.tight .k-tog .sub { font-size: 11.5px; }
+  .wtoggles.stack .k-tog { flex-direction: column; justify-content: center; gap: 3px; padding: 2px; }
+  .wtoggles.stack .k-tog .t { text-align: center; align-items: center; max-width: 100%; }
+  .wtoggles.stack .k-tog .lbl { font-size: 12.5px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wtoggles.stack .k-tog .sub { display: none; }
   .wdeck .k-tog.on .sub[data-on]::before { content: attr(data-on); }
   .wdeck .k-tog.on .ico { background: var(--w-red); color: #fff; }
   .wdeck .k-tog.on .sub { color: var(--w-red); font-weight: 600; }
@@ -437,7 +451,7 @@
   /* Telefon pionowo: widzety jeden pod drugim, przewija sie calosc */
   @media (orientation: portrait) {
     main.wdeck { overflow-y: auto; scrollbar-width: none; }
-    .wtop { grid-template-columns: 1fr 1fr; height: auto; }
+    .wtop { grid-template-columns: 1fr 1fr !important; height: auto; }
     .wtop .wcard { height: 156px; }
     .wtop .wmedia { grid-column: 1 / -1; }
     .wbottom { flex-direction: column; flex: none; }
@@ -562,7 +576,7 @@
   #player .pshade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.08), rgba(0,0,0,.42)); }
   #player .pin { position: relative; height: 100%; display: grid; gap: 0 5vw; align-items: center;
     padding: max(18px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
-    grid-template-columns: auto 1fr; grid-template-rows: 1fr auto auto auto 1fr;
+    grid-template-columns: auto minmax(0, 440px); justify-content: center; grid-template-rows: 1fr auto auto auto 1fr;
     grid-template-areas: "art ." "art meta" "art scrub" "art ctrl" "art vol"; transform: translateY(18px); transition: transform .5s cubic-bezier(.2,.9,.25,1); }
   #player.open .pin { transform: none; }
   #player .pgrab { position: absolute; top: 8px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: rgba(255,255,255,.35); z-index: 2; }
@@ -600,19 +614,23 @@
   #player .pvol svg { width: 16px; height: 16px; flex: none; }
   #player .pvol.na { opacity: .35; }
   /* Tekst piosenki (jak w Apple Music): obecna linijka biala, reszta przygaszona, przewija sie sama */
-  #player .plyr { grid-area: lyr; display: none; height: 100%; min-height: 0; overflow: hidden; position: relative;
+  #player .plyr { grid-area: lyr; display: none; height: 100%; min-height: 0; overflow: hidden; position: relative; touch-action: none;
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 70%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 70%, transparent); }
   #player .plyr .lines { padding: 38vh 0 50vh; transition: transform .7s cubic-bezier(.2,.8,.2,1); will-change: transform; }
   #player .plyr p { margin: 0 0 22px; font-size: 27px; line-height: 1.22; font-weight: 800; letter-spacing: -.02em; color: rgba(255,255,255,.3);
     transform-origin: 0 50%; transform: scale(.96); transition: color .45s, transform .45s cubic-bezier(.2,.8,.2,1); }
   #player .plyr p.cur { color: #fff; transform: none; }
+  #player .plyr.scrl:not(.plain) p { color: rgba(255,255,255,.72); transform: none; }   /* przewijanie palcem: wszystkie linijki czytelne, stuknij zeby przeskoczyc */
   #player .plyr p.done { color: rgba(255,255,255,.42); }
   #player .plyr.plain p { color: rgba(255,255,255,.85); transform: none; font-size: 22px; }
   #player .plyr .msg { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,.55); font-size: 17px; font-weight: 600; }
-  #player.lyr .pin { grid-template-columns: minmax(0, 36%) 1fr; grid-template-rows: auto auto auto auto 1fr;
-    grid-template-areas: "art lyr" "meta lyr" "scrub lyr" "ctrl lyr" ". lyr"; align-items: start; }
-  #player.lyr .part { width: min(30vh, 15vw); margin-top: 32px; }
-  #player.lyr .pvol { display: none; }
+  #player.lyr .pin { grid-template-columns: minmax(0, 36%) 1fr; justify-content: stretch; grid-template-rows: 1fr auto auto auto auto auto 1fr;
+    grid-template-areas: ". lyr" "art lyr" "meta lyr" "scrub lyr" "ctrl lyr" "vol lyr" ". lyr"; align-items: center; }
+  #player.lyr .part { width: min(26vh, 15vw); justify-self: center; margin-bottom: 10px; }
+  #player.lyr .pmeta { position: relative; justify-content: center; text-align: center; padding: 0 42px 4px; }
+  #player.lyr .pmeta .t { flex: 0 1 auto; }
+  #player.lyr .plyrbtn { position: absolute; right: 0; top: 50%; margin-top: -17px; }
+  #player.lyr .pctrl { padding: 2px 0; }
   #player.lyr .plyr { display: block; }
   #player.lyr .plyr { animation: pfade .5s both; }
   @keyframes pfade { from { opacity: 0; } to { opacity: 1; } }
@@ -621,7 +639,7 @@
       grid-template-areas: "." "art" "meta" "scrub" "ctrl" "vol" "."; justify-items: stretch; }
     #player .part { width: min(84vw, 46vh); justify-self: center; margin-bottom: 22px; }
     #player.lyr .pin { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto auto;
-      grid-template-areas: "meta" "lyr" "scrub" "ctrl"; }
+      grid-template-areas: "meta" "lyr" "scrub" "ctrl" "vol"; grid-template-rows: auto 1fr auto auto auto; }
     #player.lyr .part { display: none; }
   }
   /* Gesty z kamery: kropka "kamera wlaczona" i dymek z rozpoznanym ruchem */
@@ -986,6 +1004,13 @@ function tickNow() {
   document.getElementById('npPos').textContent = fmt(pos);
 }
 setInterval(tickNow, 500);
+function fitToggles(grid) {
+  const cut = () => [...grid.querySelectorAll('.lbl, .sub')].some(e => e.offsetWidth && e.scrollWidth > e.clientWidth + 1);
+  grid.classList.remove('tight', 'stack');
+  if (!cut()) return;
+  grid.classList.add('tight'); if (!cut()) return;
+  grid.classList.add('stack');
+}
 function layout() {
   if (!cfg) return;
   // Rozmiar calego decka (Ustawienia -> Wyglad -> Rozmiar), np. 130% na malym telefonie
@@ -1034,10 +1059,12 @@ function layout() {
       if (w) { sub.dataset.off = w[0]; sub.dataset.on = w[1]; } else sub.dataset.off = subFor(b);
       l.replaceWith(t); t.append(l, sub); grid.appendChild(k); });
     c.appendChild(grid); top.appendChild(c); cols.push('1.25fr');
+    requestAnimationFrame(() => fitToggles(grid));
   }
   const bc = card('wbat', 'Baterie'); bc.querySelector('header').appendChild(hdrTools);
   const bats = mk('div', 'wbats'); bats.id = 'wbats'; bc.appendChild(bats); top.appendChild(bc); cols.push(BAT.length > 2 ? '1.1fr' : '0.85fr');
   top.style.gridTemplateColumns = cols.join(' ');
+  requestAnimationFrame(() => { const h = bc.querySelector('header'); bc.classList.toggle('narrow', h.scrollWidth > h.clientWidth + 1); });
   deck.appendChild(top);
   // Dol: Aplikacje po lewej, Strony po prawej (osobny widzet, 2 kolumny); puste miejsca jako jeden "+ Dodaj" w kazdej czesci
   const rest = [];
@@ -1369,7 +1396,7 @@ const P_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 const P_SPK0 = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg>';
 const P_SPK1 = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const player = mk('div'); player.id = 'player'; player.setAttribute('role', 'dialog'); player.setAttribute('aria-label', 'Teraz gra');
-let pBuilt = false, pTimer = null, pKey = null, LYR = null, lyrIdx = -2, pSeeking = false, pCover = undefined;
+let pBuilt = false, pTimer = null, pKey = null, lyrKey = null, LYR = null, lyrIdx = -2, lyrY = 0, lyrHold = 0, lyrDragged = false, pSeeking = false, pCover = undefined;
 function pAct(icon) {     // przyciski decka po ikonie (prev / play_pause / next / vol_up / vol_down)
   if (!cfg) return;
   const i = cfg.buttons.findIndex(b => String(b.icon) === icon); if (i < 0) return;
@@ -1388,7 +1415,11 @@ function buildPlayer() {
       <div class="plyr" id="pLyr"><div class="lines" id="pLines"></div></div>
     </div>`;
   player.querySelector('.pclose').onclick = closePlayer;
-  player.querySelector('.plyrbtn').onclick = () => { player.classList.toggle('lyr'); lyrIdx = -2; pTick(); };
+  // Tekst laduje sie dopiero po wlaczeniu; po wylaczeniu jest wyrzucany z pamieci
+  player.querySelector('.plyrbtn').onclick = () => {
+    const on = player.classList.toggle('lyr');
+    if (on) { if (lyrKey !== pKey) loadLyrics(pKey); else { lyrIdx = -2; pTick(); } } else dropLyrics();
+  };
   player.querySelectorAll('.pctrl button').forEach(b => b.onclick = () => { replay(b, 'hit', 120); if (navigator.vibrate) navigator.vibrate(10); pAct(b.dataset.a); });
   const sk = player.querySelector('#pSeek');
   sk.addEventListener('input', () => { pSeeking = true; seeking = true; pShowPos(+sk.value); });
@@ -1401,10 +1432,24 @@ function buildPlayer() {
   vol.addEventListener('input', () => { const d = document.getElementById('volSlider'); if (d) { d.value = vol.value; d.style.setProperty('--p', vol.value + '%'); } });
   // Stukniecie w linijke tekstu = przewin do niej
   player.querySelector('#pLines').addEventListener('click', e => {
+    if (lyrDragged) return;
     const p = e.target.closest('p'); if (!p || p.dataset.t == null || !NOW || !NOW.seek) return;
-    const v = +p.dataset.t; NOW.pos = v; nowAt = performance.now(); lyrIdx = -2; pTick();
+    const v = +p.dataset.t; NOW.pos = v; nowAt = performance.now(); lyrResume();
     fetch('/seek', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pos: v }) }).catch(() => {});
   });
+  // Tekst mozna przewijac palcem (albo kolkiem myszy); po 3 s bez dotyku wraca do obecnej linijki
+  const lbox = player.querySelector('#pLyr'), lines = player.querySelector('#pLines');
+  const lyrClamp = y => Math.max(-(lines.offsetHeight - lbox.clientHeight * 0.6), Math.min(lbox.clientHeight * 0.1, y));
+  let ly0 = null, lbase = 0;
+  lbox.addEventListener('pointerdown', e => { ly0 = e.clientY; lbase = lyrY; lyrDragged = false; });
+  lbox.addEventListener('pointermove', e => {
+    if (ly0 == null) return; const d = e.clientY - ly0;
+    if (!lyrDragged && Math.abs(d) < 7) return;
+    lyrDragged = true; lyrHold = Infinity; lbox.classList.add('scrl'); lyrSet(lyrClamp(lbase + d), false);
+  });
+  const lup = () => { if (ly0 == null) return; ly0 = null; if (lyrDragged) { lyrHold = performance.now() + 3000; setTimeout(() => { lyrDragged = false; }, 50); } };
+  lbox.addEventListener('pointerup', lup); lbox.addEventListener('pointercancel', lup);
+  lbox.addEventListener('wheel', e => { e.preventDefault(); lbox.classList.add('scrl'); lyrHold = performance.now() + 3000; lyrSet(lyrClamp(lyrY - e.deltaY), false); }, { passive: false });
   // Przeciagniecie w dol zamyka (jak w iPhonie)
   let y0 = null, dy = 0; const pin = player.querySelector('.pin');
   player.addEventListener('pointerdown', e => { if (e.target.closest('input, .plyr')) return; y0 = e.clientY; dy = 0; pin.style.transition = 'none'; });
@@ -1432,7 +1477,15 @@ function openPlayer() {
   }
   clearInterval(pTimer); pTimer = setInterval(pTick, 250);
 }
-function closePlayer() { player.classList.remove('open'); clearInterval(pTimer); pTimer = null; }
+function closePlayer() { player.classList.remove('open'); clearInterval(pTimer); pTimer = null; dropLyrics(); }
+function lyrSet(y, anim) { const l = document.getElementById('pLines'); l.style.transition = anim ? '' : 'none'; l.style.transform = `translateY(${y}px)`; lyrY = y; }
+function lyrResume() { lyrHold = 0; document.getElementById('pLyr').classList.remove('scrl'); lyrIdx = -2; pTick(); }
+function dropLyrics() {
+  if (!pBuilt) return;
+  LYR = null; lyrKey = null; lyrIdx = -2; lyrHold = 0;
+  const box = document.getElementById('pLyr'), m = box.querySelector('.msg');
+  box.classList.remove('plain', 'scrl'); document.getElementById('pLines').textContent = ''; if (m) m.remove();
+}
 function pShowPos(v) {
   const d = NOW && NOW.dur || 0, sk = document.getElementById('pSeek');
   sk.style.setProperty('--p', d ? (v / d * 100) + '%' : '0%');
@@ -1457,25 +1510,27 @@ function playerUpdate(force) {
   vr.classList.toggle('na', VOL == null); vol.disabled = VOL == null;
   if (!volDrag && VOL != null) { vol.value = VOL; vol.style.setProperty('--p', VOL + '%'); }
   const key = has ? NOW.title + '|' + NOW.artist : null;
-  if (key !== pKey) { pKey = key; LYR = null; lyrIdx = -2; loadLyrics(key); }
+  if (key !== pKey) { pKey = key; dropLyrics(); }
+  if (player.classList.contains('lyr') && lyrKey !== key) loadLyrics(key);
   pTick();
 }
 async function loadLyrics(key) {
+  dropLyrics(); lyrKey = key;
   const box = document.getElementById('pLyr'), lines = document.getElementById('pLines');
-  box.classList.remove('plain'); lines.innerHTML = ''; lines.style.transform = '';
+  lyrSet(0, false);
   const msg = t => { let m = box.querySelector('.msg'); if (!t) { if (m) m.remove(); return; } if (!m) { m = mk('div', 'msg'); box.appendChild(m); } m.textContent = t; };
   if (!key) return msg('Nic teraz nie gra');
   msg('Szukam tekstu…');
   let d = {};
   try { d = await (await fetch('/lyrics', { cache: 'no-store' })).json(); } catch (e) { d = { error: true }; }
-  if (key !== pKey) return;                       // w miedzyczasie zmienil sie utwor
+  if (key !== pKey || lyrKey !== key) return;     // w miedzyczasie zmienil sie utwor albo tekst wylaczono
   if (d.synced && d.synced.length) {
     LYR = d.synced; msg(null);
     LYR.forEach(([t, s]) => { const p = mk('p', null, s || '♪'); p.dataset.t = t; lines.appendChild(p); });
   } else if (d.plain) {
     msg(null); box.classList.add('plain');
     d.plain.split('\n').forEach(s => lines.appendChild(mk('p', null, s || ' ')));
-    lines.style.transform = 'translateY(-30vh)';
+    lyrSet(-(lines.firstChild.offsetTop - 20), false);
   } else msg(d.instrumental ? 'Utwór instrumentalny' : d.error ? 'Nie udało się pobrać tekstu' : 'Brak tekstu dla tej piosenki');
   lyrIdx = -2; pTick();
 }
@@ -1484,13 +1539,14 @@ function pTick() {
   const pos = Math.min(NOW.dur || 1e9, NOW.pos + (NOW.playing ? (performance.now() - nowAt) / 1000 : 0));
   if (!pSeeking && NOW.dur) { document.getElementById('pSeek').value = Math.round(pos); pShowPos(pos); }
   if (!LYR || !player.classList.contains('lyr')) return;
+  if (lyrHold) { if (performance.now() < lyrHold) return; lyrResume(); return; }
   let i = -1; for (let k = 0; k < LYR.length; k++) { if (LYR[k][0] <= pos + 0.25) i = k; else break; }
   if (i === lyrIdx) return;
   lyrIdx = i;
   const ps = document.getElementById('pLines').children;
   for (let k = 0; k < ps.length; k++) { ps[k].classList.toggle('cur', k === i); ps[k].classList.toggle('done', k < i); }
   const cur = ps[Math.max(0, i)]; if (!cur) return;
-  document.getElementById('pLines').style.transform = `translateY(${-(cur.offsetTop - document.getElementById('pLyr').clientHeight * 0.3 + cur.offsetHeight / 2) + 0}px)`;
+  lyrSet(-(cur.offsetTop - document.getElementById('pLyr').clientHeight * 0.3 + cur.offsetHeight / 2), true);
 }
 
 // ---------- Gesty z przedniej kamery telefonu (wlaczane w ustawieniach) ----------
