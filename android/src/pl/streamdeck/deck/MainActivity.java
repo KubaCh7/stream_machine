@@ -1,6 +1,11 @@
 package pl.streamdeck.deck;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
@@ -25,14 +30,14 @@ public class MainActivity extends Activity {
         + "<small style='opacity:.6'>Pr&oacute;buj&#281; ponownie...</small></body></html>";
 
     private WebView web;
+    private PermissionRequest pending;   // prosba strony o kamere (gesty), czeka na zgode Androida
     private final Handler handler = new Handler();
-    private final Runnable retry = new Runnable() {
-        @Override public void run() { web.loadUrl(URL); }
-    };
+    private Runnable retry;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        retry = new Runnable() { @Override public void run() { web.loadUrl(URL); } };
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         web = new WebView(this);
@@ -41,6 +46,25 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        s.setMediaPlaybackRequiresUserGesture(false);
+
+        // Gesty z kamery: strona prosi o kamere -> Android pyta o zgode (raz) -> kamera dla strony z komputera
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest req) {
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    boolean cam = false;
+                    for (String r : req.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) cam = true;
+                    if (!cam || !req.getOrigin().toString().startsWith("http://localhost")) { req.deny(); return; }
+                    if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        req.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE });
+                    } else {
+                        pending = req;
+                        requestPermissions(new String[] { Manifest.permission.CAMERA }, 1);
+                    }
+                } });
+            }
+        });
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -92,6 +116,14 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         // Wstecz nie zamyka decka przypadkiem; przeladowuje strone.
         web.loadUrl(URL);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (pending == null) return;
+        if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) pending.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE });
+        else pending.deny();
+        pending = null;
     }
 
     @Override

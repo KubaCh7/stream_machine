@@ -152,7 +152,7 @@ def opcje(cfg):
             "volume_target": cfg.get("volume_target", "spotify"), "now_source": cfg.get("now_source", "spotify"),
             "ui_scale": cfg.get("ui_scale", 100), "spotify_client_id": cfg.get("spotify_client_id", ""),
             "spotify_connected": spotify_api.connected(), "port": cfg.get("port", 8080),
-            "auto_update": cfg.get("auto_update", True)}
+            "auto_update": cfg.get("auto_update", True), "gestures": cfg.get("gestures", False)}
 
 
 def get(path):
@@ -201,7 +201,7 @@ def post(path, body):
         if path == "/api/options":
             with deck.CONFIG_LOCK:
                 cfg = deck.load_config()
-                for k in ("flash", "flash_unmute", "auto_update"):
+                for k in ("flash", "flash_unmute", "auto_update", "gestures"):
                     if isinstance(body.get(k), bool):
                         cfg[k] = body[k]
                 if body.get("now_source") in ("spotify", "wszystko"):

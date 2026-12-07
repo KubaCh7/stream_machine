@@ -787,6 +787,8 @@ function vDeck(data) {
       else { const a = el('a', 'pill', 'Połącz'); a.href = 'http://127.0.0.1:' + (OPTIONS.port || 8080) + '/spotify/login'; if (!ON_PHONE) a.target = '_blank'; a.style.textDecoration = 'none'; a.style.color = 'inherit';
         a.onclick = e => { if (!OPTIONS.spotify_client_id) { e.preventDefault(); setStatus('Najpierw wklej Client ID', true); } }; r.appendChild(a); }
       return r; })());
+  const gest = section('Gesty z kamery',
+    switchRow('Steruj muzyką ruchem ręki', 'Przednia kamera telefonu. Kółko palcem w prawo = głośniej, w lewo = ciszej, machnięcie w prawo/lewo = następny/poprzedni, machnięcie w dół = pauza', OPTIONS.gestures === true, v => setOption('gestures', v)));
   const flash = section('Po kliknięciu',
     switchRow('Błysk po kliknięciu', 'Przycisk na chwilę jaśnieje, gdy komputer wykona akcję', OPTIONS.flash !== false, v => setOption('flash', v)),
     switchRow('Błysk przy odciszaniu', 'Mikrofon, Deafen i Wycisz PC', OPTIONS.flash_unmute !== false, v => setOption('flash_unmute', v)));
@@ -819,7 +821,7 @@ function vDeck(data) {
     switchRow('Automatycznie raz dziennie', 'Sprawdza po włączeniu komputera i potem co 24 godziny', OPTIONS.auto_update !== false, v => setOption('auto_update', v)));
   const foot = el('div', 'sec'); foot.appendChild(el('p', 'note', 'Zmiany zapisują się same. Telefon wczyta je od razu.'));
   const hd = data && data.inline ? head(null, 'Cały deck') : head(null, 'Ustawienia decka', null, doneBtn());
-  return [hd, look, volSec, flash, bats, grp, adv, upd, foot];
+  return [hd, look, volSec, gest, flash, bats, grp, adv, upd, foot];
 }
 
 // ---------- Ikony stron i obrazki z urzadzenia ----------

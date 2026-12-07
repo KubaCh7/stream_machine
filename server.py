@@ -870,6 +870,8 @@ class Handler(BaseHTTPRequestHandler):
                                               "config": CONFIG_PATH.stat().st_mtime, "battery": baterie_z_nazwami(),
                                               "now": teraz_gra(), "claude": claude_stan(),
                                               "volume": suwak_glosnosci()}, ensure_ascii=False))
+        if path == "/lyrics":
+            return self.send(200, json.dumps(tekst_piosenki(), ensure_ascii=False))
         if path == "/cover":
             # Okladka tego, co teraz gra (z sesji multimediow Windowsa)
             data = TERAZ.okladka if TERAZ else b""
@@ -894,6 +896,7 @@ class Handler(BaseHTTPRequestHandler):
                 "columns_portrait": cfg.get("columns_portrait", 3),
                 "app_rows": cfg.get("app_rows", 1),     # ile rzedow aplikacji widac od razu (0 = wszystkie)
                 "ui_scale": cfg.get("ui_scale", 100),   # powiekszenie calego decka w % (male telefony)
+                "gestures": cfg.get("gestures", False),  # gesty z przedniej kamery telefonu (domyslnie wylaczone)
                 # Bialy blysk po kliknieciu / przy odciszaniu (ustawiane w oknie "Deck - ustawienia")
                 "flash": cfg.get("flash", True), "flash_unmute": cfg.get("flash_unmute", True),
                 "buttons": [{"label": b.get("label", ""), "icon": b.get("icon", ""),
@@ -1116,6 +1119,55 @@ TERAZ = None
 
 # ---------------- Baterie (sluchawki, myszka, klawiatura) ----------------
 BATTERY = [[]]
+
+
+_TEKSTY = {}   # (tytul, wykonawca) -> tekst z LRCLIB (zeby nie pytac w kolko)
+
+
+def tekst_piosenki():
+    """Tekst aktualnej piosenki z lrclib.net (darmowe, bez klucza). Synchronizowany, jesli jest:
+    {"synced": [[sekunda, "linijka"], ...]} albo {"plain": "..."} albo {} (nie znaleziono)."""
+    import urllib.parse
+    import urllib.request
+    n = teraz_gra()
+    if not n or not n.get("title"):
+        return {}
+    key = (n.get("title"), n.get("artist"))
+    if key in _TEKSTY:
+        return _TEKSTY[key]
+
+    def pobierz(url):
+        req = urllib.request.Request(url, headers={"User-Agent": "Deck/1.0 (stream deck)"})
+        with urllib.request.urlopen(req, timeout=6) as r:
+            return json.loads(r.read())
+
+    wynik = {}
+    try:
+        q = {"track_name": n["title"], "artist_name": n.get("artist") or ""}
+        if n.get("dur"):
+            q["duration"] = int(round(n["dur"]))
+        try:
+            d = pobierz("https://lrclib.net/api/get?" + urllib.parse.urlencode(q))
+        except Exception:
+            lst = pobierz("https://lrclib.net/api/search?" + urllib.parse.urlencode({"track_name": n["title"], "artist_name": n.get("artist") or ""}))
+            d = next((x for x in lst if x.get("syncedLyrics")), lst[0] if lst else {})
+        if d.get("syncedLyrics"):
+            linie = []
+            for line in d["syncedLyrics"].splitlines():
+                m = re.match(r"\[(\d+):(\d+(?:\.\d+)?)\](.*)", line)
+                if m:
+                    linie.append([round(int(m.group(1)) * 60 + float(m.group(2)), 2), m.group(3).strip()])
+            wynik = {"synced": linie}
+        elif d.get("plainLyrics"):
+            wynik = {"plain": d["plainLyrics"]}
+        elif d.get("instrumental"):
+            wynik = {"instrumental": True}
+    except Exception:
+        return {"error": True}        # bez cache: sprobuje znowu przy nastepnym otwarciu
+    if len(_TEKSTY) > 200:
+        _TEKSTY.clear()
+    _TEKSTY[key] = wynik
+    return wynik
 
 
 def teraz_gra():
