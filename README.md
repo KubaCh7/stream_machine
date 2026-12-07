@@ -52,7 +52,27 @@ Na Macu przycisk „Pulpit” (Win+D) robi „Pokaż biurko” (F11), a „Zako�
 
 ## Ustawienia przycisków
 
-`ustawienia.pyw` (Windows) albo `ustawienia.command` (macOS) otwiera okno, w którym przeciągasz przyciski, zmieniasz ikony, kolory i dodajesz własne strony. Zmiany od razu trafiają do `config.json`, a telefon sam je wczytuje. Deck działa bez tego okna.
+`ustawienia.pyw` (Windows) albo `ustawienia.command` (macOS) otwiera okno ustawień. Widzisz w nim podgląd decka: kliknij przycisk, a z boku otworzy się panel z krótką listą (Nazwa, Co robi, Ikona, Kolor, Grupa, Usuń). Kafelek **„+ Dodaj”** na końcu każdej grupy dodaje przycisk w dwóch krokach: **Co ma robić?** (aplikacja z komputera albo strona) → **Wygląd** (nazwa i ikona podpowiedziane same). Po każdej zmianie pojawia się **Cofnij**. Opcje całego decka (motyw, styl, rzędy aplikacji, błyski, kolejność grup, kolumny) są pod przyciskiem z suwakami. Zmiany od razu trafiają do `config.json`, a telefon sam je wczytuje. Deck działa bez tego okna.
+
+**Wygląd decka („Widżety”):** u góry widżety Muzyka, Skróty (mikrofon, deafen ze stanem w słowach) i Baterie (pierścienie jak w iPhonie), niżej aplikacje i strony jako ikonki. Baterie czyta serwer raz na minutę, tylko gdy telefon jest podłączony: myszki/klawiatury/słuchawki Logitech z działającego G HUB oraz słuchawki SteelSeries Arctis Nova Pro Wireless ze stacji bazowej (Windows).
+
+**„Teraz gra” (opcjonalnie lżej):** widżet muzyki pokazuje utwór, okładkę i suwak do przewijania. Działa od razu przez wbudowany PowerShell (ok. 90 MB RAM, gdy telefon jest podłączony). Z oficjalnymi pakietami PyWinRT od Microsoftu bierze ok. 15 MB:
+
+```
+python -m pip install --user winrt-runtime winrt-Windows.Media.Control winrt-Windows.Foundation winrt-Windows.Storage.Streams
+```
+
+**Ustawienia na telefonie:** przycisk z suwakami w prawym górnym rogu decka otwiera to samo okno ustawień (adres `http://localhost:8080/ustawienia`), dopasowane do małego ekranu. Opcja **Rzędy aplikacji na ekranie** mówi, ile rzędów aplikacji widać od razu; resztę widać po przewinięciu decka w dół.
+
+**Z telefonu:** stuknij puste miejsce (albo przytrzymaj własny przycisk) i wybierz zakładkę **Strona** albo **Aplikacja**. W zakładce Aplikacja jest lista programów z komputera: stuknięcie dodaje przycisk z ikoną tej apki. Gdy zajmiesz ostatnie puste miejsce, w grupie pojawia się nowe.
+
+**Stan Claude Code:** przy napisie „Aplikacje” widać pigułkę „Claude pracuje · 2:13” albo „Claude skończył”. „Skończył” znika po stuknięciu albo gdy przejdziesz na komputerze do okna Claude. Gdy Claude prosi o zatwierdzenie, z góry zjeżdża pomarańczowy pasek, a telefon wibruje. Stuknięcie paska go chowa. Pigułka jest na środku nad aplikacjami. Stan wysyłają hooki w `~/.claude/settings.json` (`UserPromptSubmit`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `Notification`, `PreToolUse` dla `AskUserQuestion|ExitPlanMode`, `Stop`, `StopFailure`, `SessionEnd`). Każdy z nich działa w tle i wysyła:
+
+```
+curl -s -m 2 -X POST "http://127.0.0.1:8080/claude?e=working&t=$(date +%s%3N)" -H "X-Deck-Claude: 1" --data-binary @- >/dev/null 2>&1 || true
+```
+
+(`e` = `working`, `permission`, `ask`, `stop`, `idle`, `end` albo `seen`; pole `async` hooka ustawione na `true`).
 
 Przyciski aplikacji w `config.json`: `target` to cel na Windowsie, `target_mac` nazwa aplikacji na Macu (np. `"Visual Studio Code"`). Adresy typu `spotify:`, `discord:`, `steam://` działają na obu systemach.
 
@@ -62,6 +82,11 @@ Przyciski aplikacji w `config.json`: `target` to cel na Windowsie, `target_mac` 
 | --- | --- |
 | `server.py` | serwer decka (Windows i macOS) |
 | `mac.py` | akcje na macOS (osascript) |
+| `apki.py` | lista aplikacji z komputera i ich ikony (okno ustawień) |
+| `panel.py` | logika ustawień (okno na komputerze i `/ustawienia` na telefonie) |
+| `baterie.py` | baterie bezprzewodowych urządzeń (Logitech przez G HUB, SteelSeries Arctis Nova Pro przez stację bazową) |
+| `muzyka.py` | „teraz gra” (tytuł, okładka, pozycja) i przewijanie z sesji multimediów Windowsa; najlepiej z PyWinRT (niżej) |
+| `glosnosc_apki.py` | głośność jednej aplikacji (Spotify) jak w Mikserze głośności Windowsa; suwak decka może sterować tylko nią |
 | `config.json` | przyciski |
 | `web/` | wygląd decka na telefonie |
 | `ustawienia.pyw`, `ustawienia.html` | okno ustawień |

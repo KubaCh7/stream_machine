@@ -13,7 +13,7 @@
     var t = localStorage.getItem('deck-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     document.documentElement.dataset.theme = t;
     // Styl: "ledger" (Ledger Pro, domyslny) albo "hardware" (jak fizyczny stream deck)
-    document.documentElement.dataset.skin = localStorage.getItem('deck-skin') === 'hardware' ? 'hardware' : 'ledger';
+    document.documentElement.dataset.skin = 'widgety';   // wyglad "Widzety" (stare style Ledger/Hardware wylaczone)
   })();
 </script>
 <style>
@@ -119,7 +119,11 @@
 
   /* Plotno: biale panele grup na tle; bez cieni */
   /* Gdy miejsca jest za malo (np. pasek adresu Chrome), przyciski da sie przewinac zamiast sie zgniatac */
-  main { min-height: 0; display: flex; flex-direction: column; gap: var(--gap); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+  main { min-height: 0; display: flex; flex-direction: column; gap: var(--gap); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  html, body { overscroll-behavior-y: none; }
+  /* Bez paska przewijania z prawej (przewija sie palcem) */
+  main { scrollbar-width: none; }
+  main::-webkit-scrollbar { display: none; width: 0; height: 0; }   /* przewijanie decka nie odswieza strony (pull-to-refresh) */
   /* Panele rosna do pelnej wysokosci (bez pustego pasa na duzym ekranie); klawisze centrowane w pionie */
   /* Linia = jeden rzad paneli (w poziomie male grupy stoja obok siebie, np. Skroty + Wlasne) */
   .line { display: flex; gap: var(--gap); flex: 1 0 auto; min-width: 0; }
@@ -136,7 +140,7 @@
   .key { --w: calc((100% - (var(--cols) - 1) * var(--kg, 8px)) / var(--cols));
     position: relative; flex: none; width: var(--w); -webkit-touch-callout: none; height: var(--kh, 64px); /* --kh liczy JS (dziala tez w starym Chrome) */
     border: 0; margin: 0; padding: 6px 4px; border-radius: var(--radius-control); background: var(--key); color: var(--text);
-    font: inherit; cursor: pointer; outline: none; touch-action: none;
+    font: inherit; cursor: pointer; outline: none; touch-action: pan-y; /* palec na przycisku przewija w pionie (reszta apek); ruch = pointercancel, bez klikniecia */
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     transition: transform 160ms var(--ease-out), background-color 220ms ease, color 220ms ease; }
   /* Ikona rosnie z kafelkiem: 24-44px */
@@ -202,6 +206,17 @@
   #editor button.primary { background: var(--accent); color: var(--on-accent); }
   #editor button.danger { background: transparent; color: var(--bad-ink); padding: 0 6px; }
   #editor button:active { transform: scale(0.96); }
+  /* Zakladki Strona / Aplikacja i lista apek z komputera */
+  #editor .tabs { display: flex; gap: 4px; padding: 3px; border-radius: 14px; background: var(--key); }
+  #editor .tabs button { flex: 1; height: 34px; border-radius: 11px; background: transparent; color: var(--muted); }
+  #editor .tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); }
+  #edApp { display: flex; flex-direction: column; gap: 8px; }
+  #edApp[hidden], #edPage[hidden], #editor button[hidden] { display: none; }
+  #edList { max-height: 42vh; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; -webkit-overflow-scrolling: touch; }
+  #editor #edList button { flex: none; height: 44px; border-radius: 12px; background: transparent; text-align: left; padding: 0 12px;
+    font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #editor #edList button:active { background: var(--key); }
+  #edList p { margin: 10px 12px; font-size: 13px; color: var(--muted); }
 
   /* Ostatnio uzyty przycisk: kropka w jedynym kolorze */
   .key.recent::after { content: ""; position: absolute; top: 10px; right: 11px; width: 6px; height: 6px; border-radius: 50%; background: var(--hue); }
@@ -288,6 +303,253 @@
   [data-skin="hardware"] .key.unset .lbl { color: var(--muted); }
 
   @media (prefers-reduced-motion: reduce) { .key, .key.down { transition: background-color 120ms ease, color 120ms ease; transform: none; } }
+
+  /* =====================================================================
+     Wyglad "Widzety" (premium, w duchu iOS): trzy widzety u gory (Muzyka, Skroty, Baterie)
+     i aplikacje jako ikony jak na iPhonie. Miekko: duze promienie, cien pod widzetem, jasna krawedz u gory.
+     Logika przyciskow (makeKey) bez zmian - tu tylko wyglad i uklad.
+     ===================================================================== */
+  :root[data-skin="widgety"] {
+    --ground: #e9ebf0; --surface: #ffffff; --key: #f2f3f6; --key-down: #e6e8ee; --text: #111114; --muted: rgba(28,28,32,.55);
+    --w-card: #ffffff; --w-card2: #f2f3f6; --w-circle: #e8e9ee; --w-ink: #111114; --w-label: rgba(28,28,32,.75); --w-muted: rgba(28,28,32,.5);
+    --w-edge: rgba(255,255,255,.9); --w-shadow: 0 10px 26px rgba(30,35,60,.10), 0 2px 6px rgba(30,35,60,.06);
+    --w-red: #ff3b30; --w-green: #34c759; --w-orange: #ff9500; --w-blue: #007aff; --w-track: rgba(0,0,0,.1); --w-iconbg: #ffffff; --w-line: rgba(0,0,0,.09);
+  }
+  :root[data-skin="widgety"][data-theme="dark"] {
+    --ground: #0e0f12; --surface: #1b1c20; --key: #26272c; --key-down: #2f3036; --text: #f5f5f7; --muted: rgba(235,235,245,.5);
+    --w-card: #1b1c20; --w-card2: #26272c; --w-circle: #2f3036; --w-ink: #f5f5f7; --w-label: rgba(235,235,245,.72); --w-muted: rgba(235,235,245,.5);
+    --w-edge: rgba(255,255,255,.07); --w-shadow: 0 10px 28px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.35);
+    --w-red: #ff453a; --w-green: #30d158; --w-orange: #ff9f0a; --w-blue: #0a84ff; --w-track: rgba(255,255,255,.16); --w-iconbg: #2a2b30; --w-line: rgba(255,255,255,.08);
+  }
+  #skin { display: none !important; }
+  main.wdeck { display: flex; flex-direction: column; gap: 16px; overflow: hidden; letter-spacing: -0.01em; }
+  .wtop { display: grid; grid-template-columns: 1.35fr 1.25fr 0.85fr; gap: 14px; flex: none; height: 160px; }
+  .wcard { background: var(--w-card); border-radius: 28px; box-shadow: var(--w-shadow), inset 0 1px 0 var(--w-edge); /* taste-skill-ignore: miekka glebia widzetu (wybor uzytkownika: premium, jak iOS) */
+    padding: 13px 16px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: hidden; }
+  .wcard header { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 22px; flex: none; }
+  .wcard h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--w-muted); white-space: nowrap; }
+  .wcard .hdr-tools { margin: 0 -6px 0 auto; gap: 4px; }
+  .wcard .theme { background: transparent; color: var(--w-muted); width: 28px; height: 28px; }
+  .wcard .theme svg { width: 17px; height: 17px; }
+  .wcard .install { background: transparent; width: 28px; height: 28px; padding: 0; justify-content: center; color: var(--w-muted); }
+  .wcard .install span { display: none; }
+
+  /* przyciski w widzetach: zerujemy wyglad zwyklego klawisza */
+  .wdeck .key { width: auto; height: auto; flex: none; background: transparent; border: 0; padding: 0; border-radius: 0; color: var(--w-ink); gap: 0; box-shadow: none; }
+  .wdeck .key.down { transform: scale(0.93); background: transparent; }
+  .wdeck .key.fire, .wdeck .key.err, .wdeck .key.on { background: transparent; }
+  .wdeck .key:not(.k-app).recent::after { display: none; }
+  .wdeck .key.empty { border: 0; }
+
+  /* Muzyka: kolka (Poprzedni / Play / Nastepny) i pastylki (glosnosc, wycisz) */
+  .wcircles { flex: none; display: flex; align-items: center; justify-content: center; gap: 18px; }
+  .wmedia { gap: 5px; padding-top: 11px; padding-bottom: 11px; }
+  .np { display: flex; align-items: center; gap: 10px; min-width: 0; flex: none; height: 40px; }
+  .np .cover { width: 40px; height: 40px; border-radius: 10px; background: var(--w-circle); flex: none; overflow: hidden; display: grid; place-items: center; color: var(--w-muted); }
+  .np .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .np .cover svg { width: 20px; height: 20px; }
+  .np .tt { min-width: 0; flex: 1; }
+  .np .tt b { display: block; font-size: 13.5px; font-weight: 700; color: var(--w-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .np .tt span { display: block; font-size: 12px; color: var(--w-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seekrow { display: flex; align-items: center; gap: 8px; flex: none; height: 16px; }
+  .seekrow small { font-size: 10.5px; color: var(--w-muted); font-variant-numeric: tabular-nums; min-width: 30px; }
+  .seekrow small:last-child { text-align: right; }
+  .seekrow.off { visibility: hidden; }
+  /* suwak jak w iPhonie: cienki pasek, wypelnienie do miejsca utworu, kropka do przeciagania */
+  .seek { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 16px; margin: 0; background: transparent; touch-action: none; cursor: pointer; }
+  .seek::-webkit-slider-runnable-track { height: 4px; border-radius: 2px;
+    background: linear-gradient(to right, var(--w-ink) var(--p, 0%), var(--w-track) var(--p, 0%)); } /* taste-skill-ignore: twarda granica = wypelnienie postepu, nie gradient */
+  .seek::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--w-ink); margin-top: -4px; transition: transform 120ms ease; }
+  .seek:active::-webkit-slider-thumb { transform: scale(1.4); }
+  .seek::-moz-range-track { height: 4px; border-radius: 2px; background: var(--w-track); }
+  .seek::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--w-ink); }
+  .seek::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--w-ink); }
+  .wdeck .k-circ { width: 36px; height: 36px; border-radius: 50%; background: var(--w-circle); }
+  .wdeck .k-circ .ico { width: 18px; height: 18px; }
+  .wdeck .k-circ.big { width: 42px; height: 42px; background: var(--w-ink); color: var(--w-card); }
+  .wdeck .k-circ.big .ico { width: 20px; height: 20px; }
+  .wdeck .k-circ .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .wpills { display: flex; gap: 8px; flex: none; }
+  .wpills .k-pill { flex: 1 1 auto; }   /* dluzszy napis (Wycisz PC) dostaje wiecej miejsca */
+  .wdeck .k-pill { height: 27px; border-radius: 999px; background: var(--w-card2); flex-direction: row; gap: 5px; padding: 0 9px; min-width: 0; }
+  .wdeck .k-pill .ico { width: 15px; height: 15px; flex: none; }
+  .wdeck .k-pill .lbl { font-size: 12px; font-weight: 600; color: var(--w-label); }
+  .wdeck .k-pill.on { background: var(--w-red); color: #fff; } .wdeck .k-pill.on .lbl { color: #fff; }
+  .wdeck .k-circ.fire, .wdeck .k-pill.fire { background: var(--w-ink); color: var(--w-card); }
+  .wdeck .k-circ.big.fire { background: var(--w-circle); color: var(--w-ink); }
+  .wdeck .k-pill.fire .lbl { color: var(--w-card); }
+  .wdeck .k-circ.err, .wdeck .k-pill.err { background: var(--w-red); color: #fff; }
+
+  /* Skroty: okragla ikona + nazwa + stan w slowach (jak w Centrum sterowania) */
+  .wtoggles { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; align-content: center; min-height: 0; }
+  .wdeck .k-tog { flex-direction: row; justify-content: flex-start; gap: 8px; padding: 3px; border-radius: 16px; min-width: 0; }
+  .wdeck .k-tog .ico { width: 36px; height: 36px; border-radius: 50%; background: var(--w-circle); padding: 10px; flex: none; }
+  .wdeck .k-tog .ico.app { padding: 7px; }
+  .wdeck .k-tog .t { min-width: 0; text-align: left; display: flex; flex-direction: column; }
+  .wdeck .k-tog .lbl { font-size: 12.5px; font-weight: 600; color: var(--w-ink); }
+  .wdeck .k-tog .sub { font-size: 11.5px; color: var(--w-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wdeck .k-tog .sub[data-off]::before { content: attr(data-off); }
+  .wdeck .k-tog.on .sub[data-on]::before { content: attr(data-on); }
+  .wdeck .k-tog.on .ico { background: var(--w-red); color: #fff; }
+  .wdeck .k-tog.on .sub { color: var(--w-red); font-weight: 600; }
+  .wdeck .k-tog.on:not([data-state="pcmute"]) .ico::after { width: 58%; height: 2.5px; background: #fff; box-shadow: 0 0 0 2px var(--w-red); }
+  .wdeck .k-tog.fire .ico { background: var(--w-ink); color: var(--w-card); }
+  .wdeck .k-tog.err .ico { background: var(--w-red); color: #fff; }
+  .wdeck .k-tog.armed { box-shadow: inset 0 0 0 2px var(--w-red); } /* taste-skill-ignore: obrys "stuknij jeszcze raz" */
+  .wdeck .k-tog.armed .lbl { color: var(--w-red); }
+  .wdeck .k-tog.endtask::before { background: rgba(255,69,58,.22); }
+
+  /* Baterie: pierscienie jak w widzecie iOS */
+  .wbats { flex: 1; display: flex; align-items: center; justify-content: space-around; min-height: 0; }
+  .wbt { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  .wbt .ring { position: relative; }
+  .wbt .ring svg.r { transform: rotate(-90deg); width: 100%; height: 100%; display: block; }
+  .wbt .ring .g { position: absolute; inset: 0; display: grid; place-items: center; color: var(--w-ink); }
+  .wbt .ring .g svg { width: 38%; height: 38%; }
+  .wbt b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 2px; }
+  .wbt b svg { width: 12px; height: 12px; color: var(--w-green); }
+  .wbt small { font-size: 11px; color: var(--w-muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -3px; }
+  .wbats .none { color: var(--w-muted); font-size: 12.5px; text-align: center; padding: 0 6px; }
+
+  /* Dol: Aplikacje (lewo) + widzet Strony (prawo, 2 kolumny); kazda czesc przewija sie osobno */
+  .wbottom { flex: 1; min-height: 0; display: flex; gap: 14px; padding-bottom: 8px; }
+  .wsec { margin: 0 0 5px 4px; font-size: 12.5px; font-weight: 600; color: var(--w-muted); height: 17px; line-height: 17px; }
+  .wpages { width: 172px; flex: none; display: flex; flex-direction: column; padding-left: 14px; box-shadow: inset 1px 0 0 var(--w-line); } /* taste-skill-ignore: linia oddziela Aplikacje od Stron (prosba uzytkownika) */
+  .wpgrid { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 6px; align-content: start; overscroll-behavior: contain; padding: 2px 2px 4px; }
+  .wpgrid::-webkit-scrollbar { display: none; width: 0; }
+
+  .wapps { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; padding: 2px 2px 4px; overscroll-behavior: contain; }
+  .wapps::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .wgrid { display: grid; grid-template-columns: repeat(var(--acols, 9), minmax(0, 1fr)); gap: 4px 6px; }
+  .wdeck .k-app { flex-direction: column; gap: 3px; padding: 0; }
+  .wdeck .k-app .ico, .wdeck .k-app .ico.app { width: var(--ai, 54px); height: var(--ai, 54px); border-radius: calc(var(--ai, 54px) * 0.28); background: var(--w-iconbg); padding: calc(var(--ai, 54px) * 0.17); font-size: 22px; color: var(--w-ink);
+    box-shadow: var(--w-shadow), inset 0 1px 0 var(--w-edge); transition: background-color 120ms ease; } /* taste-skill-ignore: ikona aplikacji jak na iPhonie */
+  .wdeck .k-app .ico:not(.app) { padding: calc(var(--ai, 54px) * 0.28); }
+  .wdeck .k-app .ico.pair img { width: 50%; height: 50%; }
+  .wdeck .k-app .ico.pair img:first-child { left: 14%; top: 14%; } .wdeck .k-app .ico.pair img:last-child { right: 14%; bottom: 14%; left: auto; top: auto; }
+  .wdeck .k-app .lbl { font-size: 11px; line-height: 15px; font-weight: 500; color: var(--w-label); max-width: 100%; }
+  .wdeck .k-app.empty .ico { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(127,127,135,.38); color: var(--w-muted); }
+  .wdeck .k-app.fire .ico { background: var(--w-ink); color: var(--w-card); }
+  .wdeck .k-app.err .ico { background: var(--w-red); }
+  .wdeck .k-app.recent::after { content: ""; position: absolute; top: 0; right: calc(50% - var(--ai, 54px) / 2 - 4px); width: 9px; height: 9px; border-radius: 50%;
+    background: var(--w-blue); box-shadow: 0 0 0 2px var(--ground); }
+
+  /* Telefon pionowo: widzety jeden pod drugim, przewija sie calosc */
+  @media (orientation: portrait) {
+    main.wdeck { overflow-y: auto; scrollbar-width: none; }
+    .wtop { grid-template-columns: 1fr 1fr; height: auto; }
+    .wtop .wcard { height: 156px; }
+    .wtop .wmedia { grid-column: 1 / -1; }
+    .wbottom { flex-direction: column; flex: none; }
+    .wapps { flex: none; overflow: visible; }
+    .wpages { width: auto; padding-left: 0; box-shadow: none; } .wpgrid { grid-template-columns: repeat(4, 1fr); overflow: visible; }
+  }
+  /* Niski ekran (np. pasek Chrome): widzety troche nizsze */
+  @media (orientation: landscape) and (max-height: 330px) {
+    .wtop { height: 140px; } .wcard { padding: 10px 14px 11px; gap: 6px; }
+    .wdeck .k-circ { width: 42px; height: 42px; } .wdeck .k-circ.big { width: 52px; height: 52px; }
+    .wdeck .k-tog .ico { width: 36px; height: 36px; padding: 10px; }
+  }
+
+  /* ---------- Glosnosc: suwak jak w iPhonie + Wycisz PC ---------- */
+  .volrow { display: flex; align-items: center; gap: 6px; flex: none; height: 28px; }
+  .wdeck .k-vend { width: 26px; height: 28px; flex: none; color: var(--w-muted); border-radius: 8px; }
+  .wdeck .k-vend .ico { width: 17px; height: 17px; }
+  .wdeck .k-vend .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .wdeck .k-vend.fire { color: var(--w-ink); background: transparent; }
+  .vol { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 28px; margin: 0; background: transparent; touch-action: none; cursor: pointer; }
+  .volrow .k-pill { flex: none; margin-left: 4px; }
+  .volrow.muted .vol { opacity: .45; }
+  .volrow .vnote { display: none; flex: 1; min-width: 0; text-align: center; font-size: 12px; font-weight: 600; color: var(--w-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .volrow.na .vol { display: none; } .volrow.na .vnote { display: block; }
+  /* Suwak ustawiony na Spotify: wypelnienie w kolorze Spotify */
+  .volrow.spotify .vol::-webkit-slider-runnable-track { background: linear-gradient(to right, #1ed760 var(--p, 0%), var(--w-track) var(--p, 0%)); } /* taste-skill-ignore: wypelnienie suwaka w kolorze Spotify (twarda granica) */
+  .volrow.spotify .vol::-moz-range-progress { background: #1ed760; }
+  /* Oba suwaki bez kropki, gruby pasek, ktory pogrubia sie pod palcem (jak w iOS) */
+  .seek::-webkit-slider-runnable-track, .vol::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;
+    background: linear-gradient(to right, var(--w-ink) var(--p, 0%), var(--w-track) var(--p, 0%)); } /* taste-skill-ignore: twarda granica = wypelnienie suwaka, nie gradient */
+  .vol::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; }
+  .seek::-webkit-slider-thumb, .vol::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: transparent; margin-top: -4px; }
+  .vol::-webkit-slider-thumb { margin-top: -3px; }
+  .seek:active::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; }
+  .seek:active::-webkit-slider-thumb { margin-top: -2px; }
+  .vol:active::-webkit-slider-runnable-track { height: 13px; border-radius: 6.5px; }
+  .vol:active::-webkit-slider-thumb { margin-top: -0.5px; }
+  .seekrow small { transition: color 200ms ease, transform 300ms var(--spring); }
+  .seekrow.drag small { color: var(--w-ink); }
+  .seekrow.drag small:first-child { transform: translateY(1px) scale(1.06); }
+  .vol::-moz-range-track { height: 8px; border-radius: 4px; background: var(--w-track); }
+  .vol::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--w-ink); }
+  .vol::-moz-range-thumb { width: 0; height: 0; border: 0; }
+
+  /* ---------- Animacje w stylu Apple: krotkie, sprezyste; tylko transform i opacity ---------- */
+  :root { --spring: cubic-bezier(.34, 1.56, .64, 1); --ease: cubic-bezier(.22, 1, .36, 1); }
+  .wdeck .key { transition: transform 420ms var(--spring), background-color 260ms ease, color 260ms ease, box-shadow 260ms ease, opacity 200ms ease; }
+  .wdeck .key.down { transform: scale(0.9); transition: transform 110ms var(--ease), background-color 120ms ease; }
+  .wdeck .k-tog .ico, .wdeck .k-app .ico { transition: background-color 280ms ease, color 280ms ease, transform 420ms var(--spring); }
+  /* Mikrofon / Deafen: kolko "wciska sie" i odbija, kreska przekreslenia rysuje sie, podpis wjezdza */
+  .wdeck .k-tog.pop .ico { animation: deck-pop 520ms var(--spring); }
+  .wdeck .k-tog.pop.on:not([data-state="pcmute"]) .ico::after { animation: deck-slash 360ms var(--ease) 80ms both; }
+  .wdeck .k-tog.pop .sub { animation: deck-subin 380ms var(--ease); }
+  .wdeck .k-pill.pop, .wdeck .k-circ.pop { animation: deck-pop 460ms var(--spring); }
+  @keyframes deck-pop { 0% { transform: scale(1); } 30% { transform: scale(0.8); } 65% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  @keyframes deck-slash { from { width: 0; opacity: 0; } to { width: 58%; opacity: 1; } }
+  @keyframes deck-subin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  /* Otwieranie aplikacji: ikona odbija sie, wokol niej rozchodzi sie fala */
+  .wdeck .k-app.launch .ico { animation: deck-launch 560ms var(--spring); }
+  .wdeck .k-app.launch .ico::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px var(--w-ink); /* taste-skill-ignore: fala przy otwieraniu apki (animacja) */
+    animation: deck-ring 620ms var(--ease) both; pointer-events: none; }
+  @keyframes deck-launch { 0% { transform: scale(1); } 28% { transform: scale(0.84); } 62% { transform: scale(1.16); } 100% { transform: scale(1); } }
+  @keyframes deck-ring { 0% { opacity: .6; transform: scale(1); } 100% { opacity: 0; transform: scale(1.55); } }
+  /* Play / Pauza: znak zmienia sie z obrotem; nowy utwor wjezdza od dolu */
+  .wdeck .k-circ.big .ico svg { transition: transform 360ms var(--spring); }
+  .wdeck .k-circ.big .ico.morph svg { animation: deck-morph 380ms var(--spring); }
+  @keyframes deck-morph { from { opacity: 0; transform: scale(0.4) rotate(-40deg); } to { opacity: 1; transform: none; } }
+  .np.swap .tt, .np.swap .cover { animation: deck-swap 460ms var(--ease); }
+  @keyframes deck-swap { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+  /* Baterie: pierscien napelnia sie plynnie */
+  /* (bez animacji pierscienia: animowany obrys SVG zawieszal grafike Chrome 97 na Redmi 9C) */
+
+  /* Zmiana nazwy urzadzenia z bateria (przytrzymanie pierscienia) */
+  .wbt { touch-action: pan-y; cursor: pointer; border-radius: 14px; transition: transform 380ms var(--spring); }
+  .wbt.down { transform: scale(0.92); transition-duration: 120ms; }
+  #renamer { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity 200ms ease; }
+  #renamer.on { opacity: 1; pointer-events: auto; }
+  #renamer form { width: min(360px, calc(100vw - 32px)); background: var(--w-card); color: var(--w-ink); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.35); transform: scale(.94); transition: transform 360ms var(--spring); } /* taste-skill-ignore: okienko unosi sie nad deckiem */
+  #renamer.on form { transform: none; }
+  #renamer h2 { margin: 0; font-size: 16px; font-weight: 700; }
+  #renamer p { margin: -4px 0 0; font-size: 12.5px; color: var(--w-muted); }
+  #renamer input { height: 42px; border: 0; border-radius: 12px; padding: 0 12px; background: var(--w-card2); color: var(--w-ink); font: inherit; font-size: 16px; outline: none; user-select: text; -webkit-user-select: text; }
+  #renamer .acts { display: flex; gap: 8px; justify-content: flex-end; }
+  #renamer button { height: 38px; padding: 0 16px; border: 0; border-radius: 999px; font: inherit; font-weight: 600; background: var(--w-card2); color: var(--w-ink); }
+  #renamer button.primary { background: var(--w-ink); color: var(--w-card); }
+  /* ---------- Claude Code: pigulka przy "Aplikacje" + pasek "czeka na zatwierdzenie" ---------- */
+  .wbottom { position: relative; }
+  .cpill { display: none; align-items: center; gap: 6px; height: 19px; padding: 0 9px 0 7px; border-radius: 999px; background: var(--w-card); box-shadow: var(--w-shadow);
+    font-size: 11.5px; font-weight: 600; color: var(--w-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46%; font-variant-numeric: tabular-nums;
+    position: absolute; top: 1px; left: 50%; transform: translateX(-50%); z-index: 2; cursor: pointer; transition: opacity 200ms ease; }
+  .cpill.gone { opacity: 0; }
+  .cpill.on { display: inline-flex; }
+  .cpill i { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--w-green); }
+  .cpill.working i { background: #d97757; animation: deck-blink 1.4s ease-in-out infinite; }
+  .cpill.permission { background: #d97757; color: #fff; }
+  .cpill.permission i { background: #fff; animation: deck-blink 0.9s ease-in-out infinite; }
+  @keyframes deck-blink { 50% { opacity: .25; } }
+  #cbanner { position: fixed; top: 8px; left: 50%; z-index: 30; width: min(520px, calc(100vw - 24px)); display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px 10px 12px; border-radius: 20px; background: #d97757; color: #fff; box-shadow: 0 14px 40px rgba(0,0,0,.32);
+    transform: translate(-50%, calc(-100% - 16px)); transition: transform 420ms var(--spring); pointer-events: none; } /* taste-skill-ignore: pasek zjezdza z gory jak powiadomienie iOS */
+  #cbanner.on { transform: translate(-50%, 0); pointer-events: auto; }
+  #cbanner .cb-ico { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.2); display: grid; place-items: center; flex: none; }
+  #cbanner .cb-ico svg { width: 18px; height: 18px; }
+  #cbanner .cb-t { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  #cbanner b { font-size: 14px; font-weight: 700; }
+  #cbanner span { font-size: 12.5px; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #cbanner small { margin-left: auto; font-size: 11.5px; font-weight: 600; opacity: .8; flex: none; font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) {
+    .wdeck *, .wdeck *::before, .wdeck *::after { animation: none !important; }
+    .wdeck .key, .wdeck .key.down { transform: none; }
+  }
 </style>
 </head>
 <body>
@@ -297,22 +559,33 @@
 </div>
 <div class="hdr-tools" id="hdrTools">
   <button class="install" id="install" type="button" hidden></button>
+  <a class="theme" id="settings" href="/ustawienia" aria-label="Ustawienia decka" title="Ustawienia"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" aria-hidden="true"><path d="M40 80h56M144 80h72M40 176h104M192 176h24"/><circle cx="120" cy="80" r="24" fill="currentColor" fill-opacity=".2"/><circle cx="168" cy="176" r="24" fill="currentColor" fill-opacity=".2"/></svg></a>
   <button class="theme" id="skin" type="button" aria-label="Zmień styl"></button>
   <button class="theme" id="theme" type="button" aria-label="Przełącz motyw"></button>
 </div>
 <div id="editor" hidden>
   <form id="edForm" autocomplete="off">
     <h2 id="edTitle">Własny przycisk</h2>
-    <div class="fields">
-      <label><span>Adres strony</span><input id="edUrl" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="np. youtube.com" required></label>
-      <label><span>Nazwa <i>(opcjonalnie)</i></span><input id="edLabel" type="text" maxlength="24" placeholder="np. YouTube"></label>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabUrl" aria-selected="true">Strona</button>
+      <button type="button" role="tab" id="tabApp" aria-selected="false">Aplikacja</button>
     </div>
-    <label class="chk"><input id="edPriv" type="checkbox" checked> Okno prywatne w Brave</label>
+    <div id="edPage">
+      <div class="fields">
+        <label><span>Adres strony</span><input id="edUrl" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="np. youtube.com"></label>
+        <label><span>Nazwa <i>(opcjonalnie)</i></span><input id="edLabel" type="text" maxlength="24" placeholder="np. YouTube"></label>
+      </div>
+      <label class="chk" style="margin-top:10px"><input id="edPriv" type="checkbox" checked> Okno prywatne w Brave</label>
+    </div>
+    <div id="edApp" hidden>
+      <input id="edFind" type="text" autocapitalize="off" spellcheck="false" placeholder="Szukaj, np. Spotify" aria-label="Szukaj aplikacji">
+      <div id="edList" role="list"></div>
+    </div>
     <p class="err" id="edErr"></p>
     <div class="acts">
       <button type="button" class="danger" id="edClear">Usuń</button><span class="sp"></span>
       <button type="button" id="edCancel">Anuluj</button>
-      <button type="submit" class="primary">Zapisz</button>
+      <button type="submit" class="primary" id="edSave">Zapisz</button>
     </div>
   </form>
 </div>
@@ -412,7 +685,7 @@ function makeKey(b, i) {
   el.className = 'key' + (i === recent ? ' recent' : ''); el.type = 'button'; el.dataset.i = i;
   el.setAttribute('aria-label', b.label);
   // Wlasne przyciski: puste miejsce albo strona bez adresu -> stukniecie otwiera edycje; przytrzymanie zawsze
-  const editable = b.action === 'url' || b.action === 'empty';
+  const editable = b.action === 'url' || b.action === 'empty' || (b.action === 'open' && b.mine);
   const needsSetup = b.action === 'empty' || (b.action === 'url' && !b.url);
   if (b.action === 'empty') el.classList.add('empty');
   if (b.action === 'url' && !b.url) el.classList.add('unset');
@@ -480,48 +753,239 @@ function makeKey(b, i) {
 }
 
 // Grupy jako biale panele; niepelne rzedy wysrodkowane; panel dostaje wysokosc wg liczby rzedow
+// ---------- Wyglad "Widzety": Muzyka + Skroty + Baterie u gory, aplikacje jako ikony ----------
+const CIRCLES = ['prev', 'play_pause', 'next'];
+const KEYLABEL = { win: 'Win', ctrl: 'Ctrl', shift: 'Shift', alt: 'Alt', pageup: 'PgUp', pagedown: 'PgDn', play_pause: 'Play', vol_up: 'Głośniej', vol_down: 'Ciszej', mute: 'Wycisz' };
+const STATE_WORDS = { mic: ['Włączony', 'Wyciszony'], deaf: ['Słychać', 'Wyciszony'], pcmute: ['Włączony', 'Wyciszony'] };
+function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function subFor(b) {
+  if (b.action === 'endtask') return b.double ? '2× stuknij' : 'Zamyka apkę';
+  if (b.action === 'key' || b.action === 'discord') return (b.keys || []).map(k => KEYLABEL[k] || String(k).toUpperCase()).join(' + ');
+  if (b.action === 'open') return 'Aplikacja';
+  if (b.action === 'url') { try { return new URL(b.url).hostname.replace(/^www\./, ''); } catch (e) { return 'Strona'; } }
+  return '';
+}
+let BAT = [], batKey = '';
+const RING_GLYPH = {
+  headset: '<path d="M40 160v-32a88 88 0 0 1 176 0v32"/><rect x="40" y="152" width="44" height="64" rx="14"/><rect x="172" y="152" width="44" height="64" rx="14"/>',
+  mouse: '<rect x="72" y="32" width="112" height="192" rx="56"/><path d="M128 32v64"/>',
+  keyboard: '<rect x="24" y="64" width="208" height="128" rx="20"/><path d="M64 104h8M104 104h8M144 104h8M184 104h8M80 152h96"/>',
+  other: '<rect x="64" y="40" width="128" height="176" rx="24"/><path d="M104 24h48"/>',
+};
+function ringSvg(pct, kind, size) {
+  const st = 6, r = (size - st) / 2 - 1, c = 2 * Math.PI * r, col = pct <= 20 ? 'var(--w-red)' : pct <= 35 ? 'var(--w-orange)' : 'var(--w-green)';
+  return `<span class="ring" style="width:${size}px;height:${size}px"><svg class="r" viewBox="0 0 ${size} ${size}" aria-hidden="true">` +
+    `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--w-track)" stroke-width="${st}"/>` +
+    `<circle class="fillc" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${st}" stroke-linecap="round" stroke-dasharray="${Math.max(0.01, pct / 100 * c)} ${c}"/></svg>` +
+    `<span class="g"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RING_GLYPH[kind] || RING_GLYPH.other}</svg></span></span>`;
+}
+const BOLT = '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M152 16 56 144h64l-16 96 96-128h-64z"/></svg>';
+function renderBattery() {
+  const box = document.getElementById('wbats'); if (!box) return;
+  box.innerHTML = '';
+  if (!BAT.length) { box.appendChild(mk('p', 'none', 'Brak urządzeń bezprzewodowych z baterią')); return; }
+  const size = BAT.length > 2 ? 48 : 60;
+  BAT.slice(0, 3).forEach(d => {
+    const w = mk('div', 'wbt'); w.setAttribute('role', 'img'); w.setAttribute('aria-label', `${d.name}: ${d.pct}%${d.charging ? ', ładuje się' : ''}`);
+    w.innerHTML = ringSvg(d.pct, d.kind, size);
+    const b = mk('b', null, d.pct + '%'); if (d.charging) b.insertAdjacentHTML('beforeend', BOLT);
+    const nm = d.name.replace(/^(SteelSeries|Logitech)\s+/, '').replace(/ Wireless$/, '').split(/\s+/);
+    w.append(b, mk('small', null, d.custom ? d.name : nm.slice(0, nm.join(' ').length > 14 ? 2 : 3).join(' ')));
+    w.title = 'Przytrzymaj, żeby zmienić nazwę'; wireBatteryHold(w, d);
+    box.appendChild(w);
+  });
+}
+
+// ---------- Wlasne nazwy urzadzen z bateria: przytrzymaj pierscien ----------
+const renamer = document.createElement('div'); renamer.id = 'renamer';
+renamer.innerHTML = '<form autocomplete="off"><h2>Nazwa urządzenia</h2><p></p><input maxlength="24" aria-label="Nazwa urządzenia"><div class="acts"><button type="button" class="cancel">Anuluj</button><button type="submit" class="primary">Zapisz</button></div></form>';
+document.body.appendChild(renamer);
+let renameOrig = null;
+function openRename(d) {
+  renameOrig = d.orig || d.name;
+  renamer.querySelector('p').textContent = `Z urządzenia: ${renameOrig}. Zostaw puste, żeby wrócić do tej nazwy.`;
+  const i = renamer.querySelector('input'); i.value = d.custom ? d.name : '';
+  i.placeholder = renameOrig; renamer.classList.add('on'); setTimeout(() => i.focus(), 60);
+}
+function closeRename() { renamer.classList.remove('on'); renameOrig = null; }
+renamer.querySelector('.cancel').addEventListener('click', closeRename);
+renamer.addEventListener('pointerdown', e => { if (e.target === renamer) closeRename(); });
+renamer.querySelector('form').addEventListener('submit', async e => {
+  e.preventDefault(); if (!renameOrig) return;
+  try {
+    const r = await fetch('/battery-name', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orig: renameOrig, name: renamer.querySelector('input').value }) });
+    const d = await r.json(); if (r.ok && d.battery) { BAT = d.battery; batKey = JSON.stringify(BAT); renderBattery(); }
+  } catch (err) {}
+  closeRename();
+});
+function wireBatteryHold(w, d) {
+  let t = null;
+  const clear = () => { clearTimeout(t); t = null; w.classList.remove('down'); };
+  w.addEventListener('pointerdown', () => { w.classList.add('down'); t = setTimeout(() => { clear(); if (navigator.vibrate) navigator.vibrate(20); openRename(d); }, 550); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => w.addEventListener(ev, clear));
+}
+
+// ---------- Glosnosc komputera: suwak (jak w iPhonie) ----------
+let VOL = null, VOLT = 'system', volDrag = false, volSent = 0, volTimer = null;
+function postVolume(v) { fetch('/volume', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level: v }) }).catch(() => {}); }
+function wireVolume(el) {
+  el.addEventListener('input', () => {
+    volDrag = true; const v = +el.value; el.style.setProperty('--p', v + '%'); VOL = v;
+    const now = performance.now();                        // na zywo, ale nie czesciej niz co 90 ms
+    if (now - volSent > 90) { volSent = now; postVolume(v); } else { clearTimeout(volTimer); volTimer = setTimeout(() => { volSent = performance.now(); postVolume(+el.value); }, 90); }
+  });
+  el.addEventListener('change', () => { postVolume(+el.value); setTimeout(() => { volDrag = false; }, 900); });
+  el.addEventListener('pointerdown', e => e.stopPropagation());
+}
+function renderVolume() {
+  const el = document.getElementById('volSlider'); if (!el || volDrag) return;
+  const row = el.parentNode, spot = VOLT === 'spotify';
+  row.classList.toggle('spotify', spot); row.classList.toggle('na', VOL == null);
+  el.disabled = VOL == null;
+  el.setAttribute('aria-label', spot ? (VOL == null ? 'Głośność Spotify (Spotify nie gra)' : 'Głośność Spotify') : 'Głośność komputera');
+  row.title = spot && VOL == null ? 'Spotify nie gra - włącz muzykę, żeby zmienić jej głośność' : '';
+  if (VOL == null) { el.style.setProperty('--p', '0%'); return; }
+  el.value = VOL; el.style.setProperty('--p', VOL + '%');
+  row.classList.toggle('muted', !!state.pcmute && !spot);
+}
+// Animacje: ta sama klasa od nowa (np. dwa szybkie klikniecia)
+function replay(el, cls, ms) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); clearTimeout(el['_' + cls]); el['_' + cls] = setTimeout(() => el.classList.remove(cls), ms || 700); }
+const PLAY_I = '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M84 46c-6-4-14 0-14 8v148c0 8 8 12 14 8l118-74c6-4 6-12 0-16z"/></svg>';
+const PAUSE_I = '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><rect x="62" y="44" width="46" height="168" rx="12"/><rect x="148" y="44" width="46" height="168" rx="12"/></svg>';
+let playShown = null, playHold = 0;
+function renderPlayIcon() {
+  const ico = document.querySelector('.k-circ.big .ico'); if (!ico) return;
+  const playing = !!(NOW && NOW.playing), want = playing ? 'pause' : 'play';
+  if (playShown === want && ico.dataset.icon === want) return;
+  const first = ico.dataset.icon == null; ico.dataset.icon = want; playShown = want;
+  ico.innerHTML = playing ? PAUSE_I : PLAY_I;
+  if (!first) replay(ico, 'morph', 450);
+}
+
+// ---------- Teraz gra: tytul, wykonawca, okladka i suwak (jak w iPhonie / CarPlay) ----------
+let NOW = null, nowAt = 0, seeking = false, coverVer = null;
+const NOTE = '<svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M96 192V64l112-24v128"/><circle cx="72" cy="192" r="24"/><circle cx="184" cy="168" r="24"/></svg>';
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+function nowPlayingEl() {
+  const w = mk('div', 'npwrap'); w.style.display = 'contents';
+  w.innerHTML = `<div class="np"><span class="cover" id="npCover">${NOTE}</span><span class="tt"><b id="npTitle">Nic teraz nie gra</b><span id="npSub">Włącz muzykę na komputerze</span></span></div>
+    <div class="seekrow off" id="npRow"><small id="npPos">0:00</small><input class="seek" id="npSeek" type="range" min="0" max="100" step="1" value="0" aria-label="Przewiń utwór"><small id="npDur">0:00</small></div>`;
+  const sk = w.querySelector('#npSeek');
+  const show = v => { const d = NOW && NOW.dur || 0; sk.style.setProperty('--p', d ? (v / d * 100) + '%' : '0%'); document.getElementById('npPos').textContent = fmt(v); };
+  sk.addEventListener('input', () => { seeking = true; show(+sk.value); document.getElementById('npRow').classList.add('drag'); });
+  sk.addEventListener('change', async () => {
+    const v = +sk.value; if (NOW) { NOW.pos = v; nowAt = performance.now(); }
+    try { await fetch('/seek', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pos: v }) }); } catch (e) {}
+    setTimeout(() => { seeking = false; document.getElementById('npRow').classList.remove('drag'); }, 600);
+  });
+  sk.addEventListener('pointerdown', e => e.stopPropagation());
+  return w;
+}
+function renderNow() {
+  const t = document.getElementById('npTitle'); if (!t) return;
+  const sub = document.getElementById('npSub'), row = document.getElementById('npRow'), sk = document.getElementById('npSeek'), cv = document.getElementById('npCover');
+  if (!NOW || !(NOW.title || NOW.artist)) { renderPlayIcon(); t.textContent = 'Nic teraz nie gra'; sub.textContent = 'Włącz muzykę na komputerze'; row.classList.add('off'); cv.innerHTML = NOTE; coverVer = null; return; }
+  const key = (NOW.title || '') + '|' + (NOW.artist || '');
+  if (renderNow.key && renderNow.key !== key) replay(t.closest('.np'), 'swap', 500);
+  renderNow.key = key;
+  t.textContent = NOW.title || NOW.appName;
+  sub.textContent = [NOW.artist, NOW.appName].filter(Boolean).join(' · ');
+  const can = NOW.dur > 0;
+  row.classList.toggle('off', !can); sk.disabled = !NOW.seek;
+  if (NOW.cover !== coverVer) { coverVer = NOW.cover; cv.innerHTML = NOW.cover ? `<img src="/cover?v=${encodeURIComponent(NOW.cover)}" alt="">` : NOTE; }
+  if (can) { sk.max = Math.round(NOW.dur); document.getElementById('npDur').textContent = fmt(NOW.dur); tickNow(); }
+  renderPlayIcon();
+}
+function tickNow() {
+  if (!NOW || seeking) return;
+  const sk = document.getElementById('npSeek'); if (!sk || !NOW.dur) return;
+  const pos = Math.min(NOW.dur, NOW.pos + (NOW.playing ? (performance.now() - nowAt) / 1000 : 0));
+  sk.value = Math.round(pos); sk.style.setProperty('--p', (pos / NOW.dur * 100) + '%');
+  document.getElementById('npPos').textContent = fmt(pos);
+}
+setInterval(tickNow, 500);
 function layout() {
   if (!cfg) return;
-  const cols = innerWidth > innerHeight ? cfg.columns_landscape : cfg.columns_portrait;
+  deck.className = 'wdeck'; deck.innerHTML = '';
   const groups = [];
   cfg.buttons.forEach((b, i) => {
     const last = groups[groups.length - 1];
     if (last && last.name === (b.group || '')) last.items.push(i); else groups.push({ name: b.group || '', items: [i] });
   });
-  // Linie: w poziomie kolejne male grupy stoja obok siebie, jesli razem zmieszcza sie w cols+2 (np. Skroty 5 + Wlasne 3)
-  const landscape = innerWidth > innerHeight;
-  const lines = [];
-  groups.forEach(g => {
-    const last = lines[lines.length - 1];
-    const sum = last ? last.reduce((n, x) => n + x.items.length, 0) : 0;
-    const fits = landscape && last && g.items.length <= cols && last.every(x => x.items.length <= cols) && sum + g.items.length <= cols + 2;
-    if (fits) last.push(g); else lines.push([g]);
-  });
-
-  deck.innerHTML = '';
-  lines.forEach((line, li) => {
-    const ln = document.createElement('div'); ln.className = 'line';
-    const multi = line.length > 1;
-    let lineRows = 1;
-    line.forEach((g, gi) => {
-      const pc = multi ? g.items.length : Math.min(cols, g.items.length);   // kolumny w tym panelu
-      const rows = Math.ceil(g.items.length / pc);
-      lineRows = Math.max(lineRows, rows);
-      const p = document.createElement('section'); p.className = 'panel';
-      p.style.flex = multi ? `${g.items.length} 1 0` : '1 1 0';
-      p.innerHTML = `<header><h2></h2><span class="count"></span></header>`;
-      p.querySelector('h2').textContent = TITLES[g.name] || g.name;
-      p.querySelector('.count').textContent = g.items.length;
-      if (li === 0 && gi === 0) p.querySelector('header').appendChild(hdrTools);   // prawy rog pierwszego panelu
-      const keys = document.createElement('div'); keys.className = 'keys';
-      keys.style.setProperty('--cols', pc);
-      g.items.forEach(i => keys.appendChild(makeKey(cfg.buttons[i], i)));
-      p.appendChild(keys); ln.appendChild(p);
-    });
-    ln.dataset.rows = lineRows;
-    deck.appendChild(ln);
-  });
-  sizeKeys();
+  const media = groups.find(g => g.name === 'media'), akcje = groups.find(g => g.name === 'akcje');
+  const top = mk('div', 'wtop'), cols = [];
+  const card = (cls, title) => { const c = mk('section', 'wcard ' + cls); const h = mk('header'); h.appendChild(mk('h3', null, title)); c.appendChild(h); return c; };
+  if (media) {
+    const c = mk('section', 'wcard wmedia'), circ = mk('div', 'wcircles'), pills = mk('div', 'wpills');
+    c.appendChild(nowPlayingEl());
+    // Pasek glosnosci: [Ciszej] ====suwak==== [Glosniej] [Wycisz PC]; reszta przyciskow jako pastylki
+    const vrow = mk('div', 'volrow'); let vdown = null, vup = null; const extra = [];
+    media.items.forEach(i => { const b = cfg.buttons[i], ic = String(b.icon);
+      if (CIRCLES.includes(ic)) { const k = makeKey(b, i); k.classList.add('k-circ'); if (ic === 'play_pause') k.classList.add('big'); circ.appendChild(k); }
+      else if (ic === 'vol_down' && !vdown) { vdown = makeKey(b, i); vdown.classList.add('k-vend'); }
+      else if (ic === 'vol_up' && !vup) { vup = makeKey(b, i); vup.classList.add('k-vend'); }
+      else { const k = makeKey(b, i); k.classList.add('k-pill'); if (b.state === 'pcmute') k.classList.add('k-mute'); extra.push(k); } });
+    const vol = mk('input', 'vol'); vol.type = 'range'; vol.min = 0; vol.max = 100; vol.step = 1; vol.id = 'volSlider'; vol.setAttribute('aria-label', 'Głośność komputera');
+    vol.value = VOL == null ? 50 : VOL; vol.style.setProperty('--p', vol.value + '%');
+    wireVolume(vol);
+    const note = mk('span', 'vnote', 'Spotify nie gra');
+    if (vdown) vrow.appendChild(vdown); vrow.append(vol, note); if (vup) vrow.appendChild(vup);
+    extra.filter(k => k.classList.contains('k-mute')).forEach(k => vrow.appendChild(k));
+    extra.filter(k => !k.classList.contains('k-mute')).forEach(k => pills.appendChild(k));
+    if (circ.children.length) c.appendChild(circ);
+    if (pills.children.length) c.appendChild(pills);
+    c.appendChild(vrow);
+    top.appendChild(c); cols.push('1.35fr');
+  }
+  if (akcje) {
+    const c = card('wakcje', TITLES.akcje || 'Skróty'), grid = mk('div', 'wtoggles');
+    akcje.items.forEach(i => { const b = cfg.buttons[i], k = makeKey(b, i); k.classList.add('k-tog');
+      const l = k.querySelector('.lbl'), t = mk('span', 't'), sub = mk('span', 'sub');
+      const w = STATE_WORDS[b.state];
+      if (w) { sub.dataset.off = w[0]; sub.dataset.on = w[1]; } else sub.dataset.off = subFor(b);
+      l.replaceWith(t); t.append(l, sub); grid.appendChild(k); });
+    c.appendChild(grid); top.appendChild(c); cols.push('1.25fr');
+  }
+  const bc = card('wbat', 'Baterie'); bc.querySelector('header').appendChild(hdrTools);
+  const bats = mk('div', 'wbats'); bats.id = 'wbats'; bc.appendChild(bats); top.appendChild(bc); cols.push(BAT.length > 2 ? '1.1fr' : '0.85fr');
+  top.style.gridTemplateColumns = cols.join(' ');
+  deck.appendChild(top);
+  // Dol: Aplikacje po lewej, Strony po prawej (osobny widzet, 2 kolumny); puste miejsca jako jeden "+ Dodaj" w kazdej czesci
+  const rest = [];
+  groups.filter(g => g !== media && g !== akcje).forEach(g => g.items.forEach(i => rest.push(i)));
+  const pages = rest.filter(i => cfg.buttons[i].action === 'url');
+  const empties = rest.filter(i => cfg.buttons[i].action === 'empty');
+  const appsIdx = rest.filter(i => !['url', 'empty'].includes(cfg.buttons[i].action));
+  const tile = (i, extra) => { const k = makeKey(Object.assign({}, cfg.buttons[i], extra || {}), i); k.classList.add('k-app'); return k; };
+  const bottom = mk('div', 'wbottom');
+  const apps = mk('section', 'wapps'), grid = mk('div', 'wgrid');
+  apps.appendChild(mk('h3', 'wsec', 'Aplikacje'));
+  appsIdx.forEach(i => grid.appendChild(tile(i)));
+  if (empties.length) grid.appendChild(tile(empties[0], { label: 'Dodaj', _tab: 'app' }));
+  apps.appendChild(grid);
+  const pc = mk('section', 'wpages'); pc.appendChild(mk('h3', 'wsec', 'Strony'));
+  const pgrid = mk('div', 'wpgrid');
+  pages.forEach(i => pgrid.appendChild(tile(i)));
+  if (empties.length) pgrid.appendChild(tile(empties[empties.length > 1 ? 1 : 0], { label: 'Dodaj', _tab: 'url' }));
+  pc.appendChild(pgrid);
+  bottom.append(apps, pc, cpill); deck.appendChild(bottom);   // pigulka Claude na srodku nad aplikacjami
+  const land = innerWidth > innerHeight;
+  // Ikony dopasowane tak, zeby dwa rzedy aplikacji miescily sie cale (bez ucietego dolu)
+  if (land) {
+    // najwieksze ikony, przy ktorych wszystkie apki mieszcza sie w calosci (najwyzej 2 rzedy na ekranie)
+    const h = bottom.clientHeight - 8, w = apps.clientWidth - 4, n = grid.children.length;
+    let ai = 36, cols = Math.floor(w / (ai + 22));
+    for (let s = 58; s >= 34; s -= 2) {
+      const c = Math.floor(w / (s + 22)), rows = Math.ceil(n / c), need = 22 + rows * (s + 18) + (rows - 1) * 4;
+      if (rows <= 2 && need <= h) { ai = s; cols = rows === 2 ? Math.ceil(n / 2) : c; break; }   // 2 rzedy rowno: np. 5 + 4
+    }
+    deck.style.setProperty('--ai', ai + 'px');
+    grid.style.setProperty('--acols', Math.max(4, Math.min(12, cols)));
+  } else { deck.style.removeProperty('--ai'); grid.style.setProperty('--acols', 4); }
+  // Pigulka Claude nad 4. aplikacja (srodek kafelka)
+  const t4 = grid.children[Math.min(3, grid.children.length - 1)];
+  if (t4) { const r = t4.getBoundingClientRect(); cpill.style.left = (r.left + r.width / 2 - bottom.getBoundingClientRect().left) + 'px'; }
+  renderBattery(); renderNow();
 }
 
 // Wysokosc klawiszy i ikon liczona w JS (stary Chrome 97 na telefonie nie zna container queries).
@@ -532,9 +996,11 @@ function sizeKeys() {
   const lines = [...deck.querySelectorAll('.line')];
   let rows = 0, fixed = 0;
   lines.forEach(ln => {
-    const r = +ln.dataset.rows;
-    rows += r;
-    fixed += ln.offsetHeight - r * 64;                         // naglowek + marginesy + odstepy miedzy rzedami
+    const r = +ln.dataset.rows, f = +ln.dataset.fit || r;
+    const gap = parseFloat(getComputedStyle(ln.querySelector('.keys')).rowGap) || 8;
+    rows += f;
+    // naglowek + marginesy + odstepy; rzedy ponizej ekranu (apki do przewiniecia) nie licza sie do wysokosci
+    fixed += ln.offsetHeight - r * 64 - (r - f) * gap;
   });
   fixed += (lines.length - 1) * 12;                            // odstepy miedzy liniami
   deck.classList.remove('measuring');
@@ -556,19 +1022,59 @@ const editor = document.getElementById('editor'), edForm = document.getElementBy
 const edUrl = document.getElementById('edUrl'), edLabel = document.getElementById('edLabel');
 const edPriv = document.getElementById('edPriv'), edErr = document.getElementById('edErr');
 const edClear = document.getElementById('edClear');
-let edIndex = -1;
+let edIndex = -1, edTab = 'url';
+const tabUrl = document.getElementById('tabUrl'), tabApp = document.getElementById('tabApp');
+const edPage = document.getElementById('edPage'), edApp = document.getElementById('edApp');
+const edFind = document.getElementById('edFind'), edList = document.getElementById('edList'), edSave = document.getElementById('edSave');
+function setTab(t, focus) {
+  edTab = t;
+  tabUrl.setAttribute('aria-selected', t === 'url'); tabApp.setAttribute('aria-selected', t === 'app');
+  edPage.hidden = t !== 'url'; edApp.hidden = t !== 'app'; edSave.hidden = t !== 'url';
+  document.getElementById('edTitle').textContent = edIndex >= 0 && cfg.buttons[edIndex].action !== 'empty' ? 'Edytuj przycisk'
+    : t === 'url' ? 'Nowy przycisk ze stroną' : 'Nowy przycisk z aplikacją';
+  edErr.textContent = '';
+  if (t === 'app') { loadApps(); if (focus) setTimeout(() => edFind.focus(), 50); }
+  else if (focus) setTimeout(() => edUrl.focus(), 50);
+}
+tabUrl.addEventListener('click', () => setTab('url', true));
+tabApp.addEventListener('click', () => setTab('app', true));
 function openEditor(i, b) {
   edIndex = i;
-  const has = b.action === 'url' && b.url;
-  document.getElementById('edTitle').textContent = has ? 'Edytuj przycisk' : 'Nowy przycisk ze stroną';
+  const has = (b.action === 'url' && b.url) || b.action === 'open';
   edUrl.value = b.url || '';
-  edLabel.value = has ? b.label : '';
+  edLabel.value = b.action === 'url' && b.url ? b.label : '';
   edPriv.checked = b.private !== false;
   edClear.hidden = !has;
-  edErr.textContent = '';
+  edFind.value = '';
   editor.hidden = false;
-  setTimeout(() => edUrl.focus(), 50);
+  const tab = b.action === 'open' || b._tab === 'app' ? 'app' : 'url'; setTab(tab, tab === 'url');
 }
+// Lista aplikacji z komputera (serwer trzyma ja 2 min); stukniecie w apke od razu zapisuje przycisk
+let APPS = null, appsLoading = false;
+async function loadApps() {
+  renderApps();
+  if (APPS || appsLoading) return;
+  appsLoading = true;
+  try {
+    const r = await fetch('/apps', { cache: 'no-store' }); const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    APPS = d.apps;
+  } catch (e) { edList.innerHTML = '<p>Nie udało się wczytać aplikacji z komputera.</p>'; appsLoading = false; return; }
+  appsLoading = false; renderApps();
+}
+function renderApps() {
+  edList.innerHTML = '';
+  if (!APPS) { edList.innerHTML = '<p>Wczytuję aplikacje z komputera…</p>'; return; }
+  const q = edFind.value.trim().toLowerCase();
+  const found = APPS.filter(a => a.name.toLowerCase().indexOf(q) >= 0);
+  if (!found.length) { edList.innerHTML = '<p>Nie ma takiej aplikacji.</p>'; return; }
+  found.forEach(a => {
+    const el = document.createElement('button'); el.type = 'button'; el.textContent = a.name; el.setAttribute('role', 'listitem');
+    el.addEventListener('click', () => { el.textContent = 'Dodaję ' + a.name + '…'; saveButton({ app: a.id }); });
+    edList.appendChild(el);
+  });
+}
+edFind.addEventListener('input', renderApps);
 function closeEditor() { editor.hidden = true; edIndex = -1; }
 async function saveButton(body) {
   edErr.textContent = '';
@@ -581,6 +1087,8 @@ async function saveButton(body) {
 }
 edForm.addEventListener('submit', e => {
   e.preventDefault();
+  if (edTab === 'app') { const f = edList.querySelector('button'); if (f) f.click(); return; }
+  if (!edUrl.value.trim()) { edErr.textContent = 'Wpisz adres strony, np. youtube.com'; return; }
   saveButton({ url: edUrl.value, label: edLabel.value, private: edPriv.checked });
 });
 document.getElementById('edCancel').addEventListener('click', closeEditor);
@@ -616,9 +1124,12 @@ let state = {};
 function applyState(s) {
   state = s || {};
   deck.querySelectorAll('.key[data-state]').forEach(k => {
-    const on = !!state[k.dataset.state];
+    const on = !!state[k.dataset.state], was = k.classList.contains('on');
     k.classList.toggle('on', on); k.setAttribute('aria-pressed', on);
+    if (was !== on && k.dataset.seen) replay(k, 'pop', 600);
+    k.dataset.seen = '1';
   });
+  renderVolume();
 }
 async function fixState(name) {
   if (navigator.vibrate) navigator.vibrate([10, 40, 10]);
@@ -640,7 +1151,12 @@ async function press(i, el, b, quiet) {
   // Odciszenie: przyciski, ktorych stan wlasnie zgasl (np. wylaczenie deafenu odcisza tez mikrofon)
   const off = Object.keys(before).filter(k => before[k] && !state[k]);
   if (cfg.flash_unmute !== false) off.forEach(k => deck.querySelectorAll('.key[data-state="' + k + '"]').forEach(flash));
-  if (!quiet && cfg.flash !== false && !(b.state && off.indexOf(b.state) >= 0)) flash(el);
+  // Przyciski ze stanem (mikrofon, deafen, wycisz PC) nie blyskaja przy kliknieciu: maja czerwony stan,
+  // a przy odciszaniu decyduje osobna opcja flash_unmute
+  if (!quiet && cfg.flash !== false && !b.state) flash(el);
+  // Play / Pauza: ikona zmienia sie od razu (komputer potwierdzi przy nastepnym odczycie)
+  if (String(b.icon) === 'play_pause' && NOW) { NOW.playing = !NOW.playing; nowAt = performance.now(); playHold = performance.now() + 4000; renderPlayIcon(); }
+  if (!quiet) { if (el.classList.contains('k-app')) replay(el, 'launch', 650); else if (el.classList.contains('k-circ') || (el.classList.contains('k-pill') && !b.state)) replay(el, 'pop', 520); }
   return true;
 }
 
@@ -666,6 +1182,46 @@ installBtn.addEventListener('click', async () => {
 });
 
 // Aktualizacje same: co 5 s pytamy serwer o wersje plikow.
+// ---------- Claude Code na komputerze (hooki -> serwer -> /poll) ----------
+// Pigulka przy "Aplikacje": pracuje / czeka na Ciebie. Gdy trzeba cos zatwierdzic: pasek z gory + wibracja.
+const cpill = mk('span', 'cpill'); cpill.appendChild(mk('i')); const cpillT = mk('span'); cpill.appendChild(cpillT);
+const cbanner = mk('div'); cbanner.id = 'cbanner'; cbanner.setAttribute('role', 'alert');
+cbanner.innerHTML = '<div class="cb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"/><path d="M12 16.5v.01"/><path d="M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>'
+  + '<div class="cb-t"><b>Claude czeka na zatwierdzenie</b><span></span></div><small></small>';
+document.body.appendChild(cbanner);
+let cbHidden = '';   // stukniecie chowa pasek do nastepnej prosby
+cbanner.addEventListener('click', () => { cbHidden = cbanner.dataset.key || ''; cbanner.classList.remove('on'); });
+let cGone = 0;   // chwile po stuknieciu nie pokazujemy znow "skonczyl" (zanim serwer potwierdzi)
+cpill.addEventListener('click', () => {
+  if (!/ (stop|idle)/.test(cpill.className)) return;
+  cGone = performance.now() + 4000; cpill.classList.add('gone'); if (navigator.vibrate) navigator.vibrate(8);
+  fetch('/claude?e=seen', { method: 'POST', headers: { 'X-Deck-Claude': '1' }, body: '{}' }).then(() => setTimeout(poll, 250)).catch(() => {});
+});
+const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+function claudeMsg(m) {
+  const t = /permission to use (.+)$/i.exec(m || '');
+  if (t) return 'Chce użyć: ' + t[1];
+  if (/waiting for your input/i.test(m || '')) return 'Czeka na Twoją odpowiedź';
+  return m || 'Zatwierdź na komputerze';
+}
+function renderClaude(c) {
+  if (c && (c.state === 'stop' || c.state === 'idle') && performance.now() < cGone) c = null;
+  cpill.className = 'cpill' + (c ? ' on ' + c.state : '');   // (zdejmuje tez .gone po stuknieciu)
+  if (c) {
+    const ile = c.n > 1 ? ' (' + c.n + ')' : '';
+    cpillT.textContent = c.state === 'working' ? 'Claude pracuje' + ile + ' · ' + mmss(c.for)
+      : c.state === 'permission' ? 'Zatwierdź na komputerze' + ile : 'Claude skończył' + ile + ' · stuknij';
+  }
+  const want = c && c.state === 'permission';
+  const key = want ? (c.msg + '|' + c.proj) : '';
+  if (want && key !== cbHidden) {
+    cbanner.querySelector('span').textContent = claudeMsg(c.msg) + (c.proj ? ' · ' + c.proj : '');
+    cbanner.querySelector('small').textContent = mmss(c.for);
+    if (!cbanner.classList.contains('on') && navigator.vibrate) navigator.vibrate([60, 80, 60]);
+    cbanner.dataset.key = key; cbanner.classList.add('on');
+  } else if (!want) { cbanner.classList.remove('on'); cbHidden = ''; }
+}
+
 // Zmiana przyciskow (config) -> wczytaj od razu. Zmiana strony -> przeladuj strone.
 // Jedno lekkie zapytanie co 2 s: stany przelacznikow + wersje plikow (zamiast dwoch osobnych).
 // Gdy deck jest w tle / ekran zgaszony - nic nie odpytujemy (oszczednosc baterii i CPU telefonu).
@@ -679,6 +1235,16 @@ async function poll() {
     if (ver && d.config !== ver.config) load();
     ver = { web: d.web, config: d.config };
     applyState(d.state);
+    const bk = JSON.stringify(d.battery || []);
+    if (bk !== batKey) { batKey = bk; const n = BAT.length; BAT = d.battery || []; (n > 2) !== (BAT.length > 2) ? layout() : renderBattery(); }
+    if (!seeking) {
+      const n = d.now || null;
+      // chwile po stuknieciu Play/Pauza trzymamy nowy stan, az komputer go potwierdzi (Spotify zmienia go z opoznieniem)
+      if (n && NOW && performance.now() < playHold && n.playing !== NOW.playing) n.playing = NOW.playing; else if (n && NOW && n.playing === NOW.playing) playHold = 0;
+      NOW = n; nowAt = performance.now(); renderNow();
+    }
+    if (d.volume && typeof d.volume === 'object' && !volDrag) { VOL = d.volume.level; VOLT = d.volume.target; renderVolume(); }
+    renderClaude(d.claude || null);
   } catch (e) { setOnline(false); }
   finally { polling = false; }
 }

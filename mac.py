@@ -70,6 +70,18 @@ def toggle_mute():
     osa("set volume output muted (not (output muted of (get volume settings)))")
 
 
+def audio(level=None):
+    """Glosnosc (0-100) i wyciszenie wyjscia dzwieku; z level ustawia glosnosc (suwak na decku)."""
+    try:
+        if level is not None:
+            osa("on run argv\nset volume output volume (item 1 of argv as integer)\nend run", str(int(max(0, min(100, float(level))))))
+        r = osa("set s to get volume settings\nreturn ((output volume of s) as text) & \",\" & ((output muted of s) as text)", timeout=3)
+        v, m = (r or "0,false").split(",")
+        return {"level": int(float(v)) if v.strip().replace(".", "").isdigit() else 0, "muted": m.strip() == "true"}
+    except Exception:
+        return {"level": 0, "muted": False}
+
+
 def system_muted():
     try:
         return osa("output muted of (get volume settings)", timeout=3) == "true"

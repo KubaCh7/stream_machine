@@ -5,12 +5,11 @@ Odpalasz kiedy chcesz (skrot "Deck - ustawienia" na pulpicie). Deck dziala bez n
 - przeciaganie przyciskow (kolejnosc, przenoszenie miedzy grupami)
 - ikony i kolory
 - wlasne strony (adres, nazwa, okno prywatne, ikona strony)
+- aplikacje z komputera (lista z menu Start albo dowolny plik z dysku)
 
 Zmiany ida od razu do config.json; telefon sam je wczytuje (co 2 s sprawdza config).
 Okno to Edge w trybie aplikacji. Zamkniecie okna = koniec programu.
 """
-import base64
-import hashlib
 import json
 import os
 import re
@@ -23,6 +22,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import server as deck  # noqa: E402  (wspolne: odczyt/zapis configu, adresy, ikony stron)
+import panel  # noqa: E402  (logika ustawien, ta sama co na telefonie pod /ustawienia)
+panel.deck = deck
 ROOT = deck.ROOT       # folder decka (przy "Deck ustawienia.exe": folder obok exe)
 
 PORT = 8091
@@ -30,107 +31,10 @@ HOST = "127.0.0.1"
 UI = ROOT / "ustawienia.html"
 WEB = deck.WEB
 ICONS = WEB / "icons"
-SYSTEM_ICONS = {"icon-192", "icon-512"}      # ikony samej apki decka, nie przyciskow
-
-# ---------------------------------------------------------------- dane
-
-def glyphs():
-    """Ikony wbudowane (Phosphor) prosto z web/index.html, zeby byla jedna lista dla decka i ustawien."""
-    html = (WEB / "index.html").read_text(encoding="utf-8")
-    out = {}
-    blok = re.search(r"const GLYPHS = \{(.*?)\n\};", html, re.S)
-    if blok:
-        out.update(dict(re.findall(r"^\s*(\w+):\s*'([^']*)'", blok.group(1), re.M)))
-    out.update(dict(re.findall(r"^GLYPHS\.(\w+)\s*=\s*'([^']*)';", html, re.M)))
-    return out
-
-
-def app_icons():
-    return sorted(p.stem for p in ICONS.glob("*.png") if p.stem not in SYSTEM_ICONS)
-
-
-def fav_icons():
-    deck.FAV_DIR.mkdir(exist_ok=True)
-    return sorted((p.name for p in deck.FAV_DIR.iterdir() if p.is_file() and p.suffix[1:] in deck.FAV_CTYPE),
-                  key=lambda n: -(deck.FAV_DIR / n).stat().st_mtime)
-
-
-def mtime():
-    # jako tekst: liczba nanosekund jest za duza dla JavaScriptu (zaokraglilby ja i zapis zawsze by sie "rozjechal")
-    return str(deck.CONFIG_PATH.stat().st_mtime_ns)
-
-
-# ---------------------------------------------------------------- walidacja
-
-COLOR = re.compile(r"#[0-9a-fA-F]{6}")
-GROUP = re.compile(r"[a-z0-9_-]{1,24}")
-
-
-def ok_icon(icon, gl):
-    """Ikona: nazwa wbudowanej, app:<plik w web/icons>, fav:<plik w web/favicons>, para app:, albo krotki tekst/emoji."""
-    if isinstance(icon, list):
-        return 1 <= len(icon) <= 2 and all(isinstance(i, str) and ok_icon(i, gl) and i.startswith("app:") for i in icon)
-    if not isinstance(icon, str):
-        return False
-    if icon in gl:
-        return True
-    if icon.startswith("app:"):
-        n = icon[4:]
-        return n.replace("-", "").replace("_", "").isalnum() and (ICONS / f"{n}.png").is_file()
-    if icon.startswith("fav:"):
-        n = icon[4:]
-        return "." in n and n.rsplit(".", 1)[0].isalnum() and n.rsplit(".", 1)[1] in deck.FAV_CTYPE \
-            and (deck.FAV_DIR / n).is_file()
-    return 0 < len(icon) <= 4 and "<" not in icon
-
-
-def zbuduj(stare, items, gl):
-    """Nowa lista przyciskow z tego, co przyslalo okno.
-    Bezpieczenstwo: okno moze zmienic tylko wyglad (nazwa, ikona, kolor, grupa), kolejnosc i adresy wlasnych stron.
-    Akcje (klawisze, programy, komendy) zawsze biora sie z config.json na dysku - nikt nie dopisze tu komendy."""
-    if not isinstance(items, list) or len(items) > 80:
-        raise ValueError("Zla lista przyciskow")
-    out, uzyte = [], set()
-    for it in items:
-        if not isinstance(it, dict):
-            raise ValueError("Zly przycisk")
-        ref = it.get("ref")
-        if ref is None:
-            b = {"action": "empty"}                               # nowy przycisk: tylko strona albo puste miejsce
-        elif isinstance(ref, int) and 0 <= ref < len(stare) and ref not in uzyte:
-            b = dict(stare[ref]); uzyte.add(ref)
-        else:
-            raise ValueError("Zly numer przycisku")
-        label = str(it.get("label", "")).strip()[:28]
-        if not label:
-            raise ValueError("Przycisk musi miec nazwe")
-        if not ok_icon(it.get("icon"), gl):
-            raise ValueError(f"Nieznana ikona przy: {label}")
-        if not COLOR.fullmatch(str(it.get("color", ""))):
-            raise ValueError(f"Zly kolor przy: {label}")
-        if not GROUP.fullmatch(str(it.get("group", ""))):
-            raise ValueError(f"Zla grupa przy: {label}")
-        b.update(label=label, icon=it["icon"], color=it["color"].lower(), group=it["group"])
-        if b.get("action") in ("url", "empty"):
-            url = str(it.get("url") or "").strip()
-            if url:
-                b["action"] = "url"; b["url"] = deck.normalize_url(url); b["private"] = bool(it.get("private", True))
-            else:
-                b["action"] = "empty"; b.pop("url", None); b.pop("private", None)
-        if b.get("action") == "key":                               # przytrzymanie powtarza (glosnosc itp.)
-            if it.get("repeat"):
-                b["repeat"] = True
-            else:
-                b.pop("repeat", None)
-        out.append(b)
-    return out
-
 
 # ---------------------------------------------------------------- serwer okna
 
 LAST_PING = [time.time()]
-# Cofnij: poprzednie listy przyciskow trzymane tutaj (z pelnymi akcjami), nie w oknie
-HISTORIA = []
 SEEN = [False]
 
 
@@ -168,12 +72,10 @@ class Handler(BaseHTTPRequestHandler):
                                     "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'"})
         if path == "/api/ping":
             LAST_PING[0] = time.time(); SEEN[0] = True
-            return self.json(200, {"config": mtime()})
-        if path == "/api/config":
-            cfg = deck.load_config()
-            return self.json(200, {"version": mtime(), "buttons": cfg["buttons"], "glyphs": glyphs(), "undo": len(HISTORIA),
-                                   "options": {"flash": cfg.get("flash", True), "flash_unmute": cfg.get("flash_unmute", True)},
-                                   "apps": app_icons(), "favs": fav_icons()})
+            return self.json(200, {"config": panel.mtime()})
+        r = panel.get(path)
+        if r:
+            return self.json(*r)
         # Pliki decka potrzebne do podgladu: ikony apek, ikony stron, czcionka
         m = re.fullmatch(r"/icons/([A-Za-z0-9_-]+)\.png", path)
         if m and (ICONS / f"{m[1]}.png").is_file():
@@ -201,54 +103,12 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(raw or b"{}")
         except ValueError:
             return self.json(400, {"error": "Zle dane"})
-        try:
-            if path == "/api/bye":
-                LAST_PING[0] = time.time() - 25        # okno zamkniete: koniec za ~5 s, chyba ze to bylo odswiezenie
-                return self.json(200, {"ok": True})
-            if path == "/api/buttons":
-                with deck.CONFIG_LOCK:
-                    if body.get("version") != mtime():
-                        return self.json(409, {"error": "Przyciski zmienily sie w miedzyczasie (np. z telefonu). Wczytuje od nowa."})
-                    cfg = deck.load_config()
-                    nowe = zbuduj(cfg["buttons"], body.get("items"), glyphs())
-                    if nowe != cfg["buttons"]:
-                        HISTORIA.append(cfg["buttons"]); del HISTORIA[:-80]
-                        cfg["buttons"] = nowe
-                        deck.save_config(cfg)
-                    return self.json(200, {"ok": True, "version": mtime(), "buttons": cfg["buttons"], "undo": len(HISTORIA)})
-            if path == "/api/undo":
-                with deck.CONFIG_LOCK:
-                    if body.get("version") != mtime():
-                        return self.json(409, {"error": "Przyciski zmienily sie w miedzyczasie (np. z telefonu). Wczytuje od nowa."})
-                    if not HISTORIA:
-                        return self.json(400, {"error": "Nie ma czego cofnac"})
-                    cfg = deck.load_config()
-                    cfg["buttons"] = HISTORIA.pop()
-                    deck.save_config(cfg)
-                    return self.json(200, {"ok": True, "version": mtime(), "undo": len(HISTORIA)})
-            if path == "/api/options":
-                with deck.CONFIG_LOCK:
-                    cfg = deck.load_config()
-                    for k in ("flash", "flash_unmute"):
-                        if isinstance(body.get(k), bool):
-                            cfg[k] = body[k]
-                    deck.save_config(cfg)
-                    return self.json(200, {"ok": True, "version": mtime()})
-            if path == "/api/favicon":
-                url = deck.normalize_url(body.get("url"))
-                name = deck.fetch_favicon(url)
-                return self.json(200, {"icon": f"fav:{name}" if name else None, "favs": fav_icons()})
-            if path == "/api/upload":
-                # Obrazek z dysku: okno zmniejsza go do PNG 192x192, tu tylko sprawdzamy i zapisujemy
-                data = base64.b64decode(str(body.get("png", "")).split(",", 1)[-1], validate=True)
-                if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) > 500_000:
-                    return self.json(400, {"error": "To nie jest obrazek PNG"})
-                name = hashlib.sha1(data).hexdigest()[:12] + ".png"
-                deck.FAV_DIR.mkdir(exist_ok=True)
-                (deck.FAV_DIR / name).write_bytes(data)
-                return self.json(200, {"icon": f"fav:{name}", "favs": fav_icons()})
-        except (ValueError, TypeError) as e:
-            return self.json(400, {"error": str(e)})
+        if path == "/api/bye":
+            LAST_PING[0] = time.time() - 25        # okno zamkniete: koniec za ~5 s, chyba ze to bylo odswiezenie
+            return self.json(200, {"ok": True})
+        r = panel.post(path, body)
+        if r:
+            return self.json(*r)
         self.json(404, {"error": "nie ma"})
 
 
