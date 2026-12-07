@@ -66,7 +66,7 @@ python -m pip install --user winrt-runtime winrt-Windows.Media.Control winrt-Win
 
 **Z telefonu:** stuknij puste miejsce (albo przytrzymaj własny przycisk) i wybierz zakładkę **Strona** albo **Aplikacja**. W zakładce Aplikacja jest lista programów z komputera: stuknięcie dodaje przycisk z ikoną tej apki. Gdy zajmiesz ostatnie puste miejsce, w grupie pojawia się nowe.
 
-**Stan Claude Code:** przy napisie „Aplikacje” widać pigułkę „Claude pracuje · 2:13” albo „Claude skończył”. „Skończył” znika po stuknięciu albo gdy przejdziesz na komputerze do okna Claude. Gdy Claude prosi o zatwierdzenie, z góry zjeżdża pomarańczowy pasek, a telefon wibruje. Stuknięcie paska go chowa. Pigułka jest na środku nad aplikacjami. Stan wysyłają hooki w `~/.claude/settings.json` (`UserPromptSubmit`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `Notification`, `PreToolUse` dla `AskUserQuestion|ExitPlanMode`, `Stop`, `StopFailure`, `SessionEnd`). Każdy z nich działa w tle i wysyła:
+**Stan Claude Code:** przy napisie „Aplikacje” widać pigułkę „Claude pracuje · 2:13” albo „Claude skończył”. „Skończył” znika po stuknięciu albo gdy przejdziesz na komputerze do okna Claude. Gdy Claude prosi o zatwierdzenie, z góry zjeżdża pomarańczowy pasek, a telefon wibruje. Stuknięcie paska go chowa. Pigułka jest na środku nad aplikacjami. Stan wysyłają hooki w `~/.claude/settings.json` (`UserPromptSubmit`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `Notification`, `PreToolUse` dla `AskUserQuestion|ExitPlanMode`, `Stop`, `StopFailure`, `SessionEnd`). Na każdym komputerze dodajesz je raz: `python3 dodaj_hooki_claude.py` (na Windowsie `python`). Skrypt niczego nie kasuje, a kopię zapisuje jako `settings.json.bak`. Każdy hook działa w tle i wysyła:
 
 ```
 curl -s -m 2 -X POST "http://127.0.0.1:8080/claude?e=working&t=$(date +%s%3N)" -H "X-Deck-Claude: 1" --data-binary @- >/dev/null 2>&1 || true
@@ -85,6 +85,7 @@ Przyciski aplikacji w `config.json`: `target` to cel na Windowsie, `target_mac` 
 | `apki.py` | lista aplikacji z komputera i ich ikony (okno ustawień) |
 | `panel.py` | logika ustawień (okno na komputerze i `/ustawienia` na telefonie) |
 | `baterie.py` | baterie bezprzewodowych urządzeń (Logitech przez G HUB, SteelSeries Arctis Nova Pro przez stację bazową) |
+| `dodaj_hooki_claude.py` | dopisuje hooki Claude Code do `~/.claude/settings.json` (stan Claude na decku) |
 | `muzyka.py` | „teraz gra” (tytuł, okładka, pozycja) i przewijanie z sesji multimediów Windowsa; najlepiej z PyWinRT (niżej) |
 | `glosnosc_apki.py` | głośność jednej aplikacji (Spotify) jak w Mikserze głośności Windowsa; suwak decka może sterować tylko nią |
 | `config.json` | przyciski |

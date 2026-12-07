@@ -536,10 +536,26 @@ def audio(level=None):
         ole32.CoUninitialize()
 
 
+def spotify_mac(level=None, step=None):
+    """Glosnosc samego Spotify na Macu (AppleScript); None, gdy Spotify nie jest wlaczony."""
+    skrypt = 'if application "Spotify" is running then tell application "Spotify" to get sound volume'
+    if level is not None or step is not None:
+        cel = "(sound volume + (%d))" % int(step) if step is not None else str(int(max(0, min(100, float(level)))))
+        skrypt = ('if application "Spotify" is running then tell application "Spotify"\n'
+                  'set sound volume to %s\nget sound volume\nend tell' % cel)
+    try:
+        r = subprocess.run(["osascript", "-e", skrypt], capture_output=True, text=True, timeout=3)
+        return int(r.stdout.strip()) if r.stdout.strip() else None
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+
+
 def suwak_glosnosci(level=None, step=None):
     """Glosnosc pod suwakiem na decku: calego komputera albo tylko Spotify (ustawienie "volume_target").
     Zwraca {"level": 0-100 albo None (Spotify nie gra), "target": "system"|"spotify"}."""
     target = load_config().get("volume_target", "system")
+    if target == "spotify" and MAC:
+        return {"level": spotify_mac(level, step), "target": target}
     if target == "spotify":
         import glosnosc_apki
         r = glosnosc_apki.glosnosc("spotify.exe", level=level, step=step)
@@ -631,6 +647,13 @@ def claude_przeczytane():
 
 def okno_claude_na_wierzchu():
     """Czy na komputerze aktywne jest okno Claude (aplikacja Claude albo terminal z Claude Code w tytule)."""
+    if MAC:
+        try:
+            r = subprocess.run(["osascript", "-e", 'tell application "System Events" to get name of first process whose frontmost is true'],
+                               capture_output=True, text=True, timeout=2)
+            return r.stdout.strip().lower() == "claude"
+        except (OSError, subprocess.TimeoutExpired):
+            return False
     if sys.platform != "win32":
         return False
     import ctypes
