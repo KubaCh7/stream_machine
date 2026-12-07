@@ -1163,6 +1163,36 @@ def pilnuj_baterii():
         time.sleep(5)
 
 
+def auto_aktualizacja(server):
+    """Co 2 minuty git pull (tylko wersja z Pythona w folderze z gita). Strona i ustawienia odswiezaja sie same,
+    a po zmianie plikow .py serwer uruchamia sie od nowa. Wylaczenie: "auto_update": false w config.json."""
+    if FROZEN or not (ROOT / ".git").exists():
+        return
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
+
+    def git(*a):
+        r = subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True, timeout=90,
+                           env=env, creationflags=NO_WINDOW)
+        return r.stdout.strip() if r.returncode == 0 else None
+
+    while True:
+        time.sleep(120)
+        try:
+            if not load_config().get("auto_update", True):
+                continue
+            przed = git("rev-parse", "HEAD")
+            if przed is None or git("pull", "--ff-only", "--quiet") is None:
+                continue
+            po = git("rev-parse", "HEAD")
+            if po and po != przed and any(f.endswith(".py") for f in (git("diff", "--name-only", przed, po) or "").split()):
+                server.shutdown()          # zwalnia port dla nowego procesu
+                server.server_close()
+                subprocess.Popen([sys.executable, str(ROOT / "server.py")], cwd=str(ROOT), creationflags=NO_WINDOW)
+                os._exit(0)
+        except (OSError, subprocess.SubprocessError, ValueError):
+            pass
+
+
 def main():
     global panel, TERAZ
     port = load_config().get("port", 8080)
@@ -1194,6 +1224,7 @@ def main():
         else:
             print(msg)
         return
+    threading.Thread(target=auto_aktualizacja, args=(server,), daemon=True).start()
     print(f"Stream deck dziala. Na telefonie otworz: http://localhost:{port}")
     print("Zamknij to okno, zeby wylaczyc.\n")
     server.serve_forever()

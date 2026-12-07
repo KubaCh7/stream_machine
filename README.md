@@ -38,6 +38,8 @@ Autostart: skrót do `Deck.exe` w folderze `shell:startup` (Win+R → `shell:sta
 
 **Z Pythonem:** zamiast exe możesz mieć [Pythona](https://www.python.org/downloads/) i uruchamiać `start.bat` / `ustawienia.pyw`.
 
+**Automatyczne aktualizacje:** deck odpalony z Pythona (`start.bat`) w folderze z `git clone` co 2 minuty robi `git pull`. Zmiany w wyglądzie wchodzą na telefon od razu, a po zmianach w kodzie deck sam się restartuje. Wyłączasz wpisem `"auto_update": false` w `config.json`. Deck.exe się nie aktualizuje.
+
 Exe buduje się z kodu tak (PyInstaller):
 ```
 pyinstaller --onefile --noconsole --name Deck --icon ustawienia.ico server.py
