@@ -381,13 +381,13 @@
   .wdeck .k-circ.err, .wdeck .k-pill.err { background: var(--w-red); color: #fff; }
 
   /* Skroty: okragla ikona + nazwa + stan w slowach (jak w Centrum sterowania) */
-  .wtoggles { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; align-content: center; min-height: 0; }
-  .wdeck .k-tog { flex-direction: row; justify-content: flex-start; gap: 8px; padding: 3px; border-radius: 16px; min-width: 0; }
-  .wdeck .k-tog .ico { width: 36px; height: 36px; border-radius: 50%; background: var(--w-circle); padding: 10px; flex: none; }
-  .wdeck .k-tog .ico.app { padding: 7px; }
+  .wtoggles { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; align-content: center; min-height: 0; }
+  .wdeck .k-tog { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 3px; border-radius: 16px; min-width: 0; }
+  .wdeck .k-tog .ico { width: 42px; height: 42px; border-radius: 50%; background: var(--w-circle); padding: 11px; flex: none; }
+  .wdeck .k-tog .ico.app { padding: 8px; }
   .wdeck .k-tog .t { min-width: 0; text-align: left; display: flex; flex-direction: column; }
-  .wdeck .k-tog .lbl { font-size: 12.5px; font-weight: 600; color: var(--w-ink); }
-  .wdeck .k-tog .sub { font-size: 11.5px; color: var(--w-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wdeck .k-tog .lbl { font-size: 14px; font-weight: 600; color: var(--w-ink); }
+  .wdeck .k-tog .sub { font-size: 12.5px; color: var(--w-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wdeck .k-tog .sub[data-off]::before { content: attr(data-off); }
   .wdeck .k-tog.on .sub[data-on]::before { content: attr(data-on); }
   .wdeck .k-tog.on .ico { background: var(--w-red); color: #fff; }
