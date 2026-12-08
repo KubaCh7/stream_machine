@@ -68,6 +68,7 @@ Tokeny leżą w `spotify_token.json` obok `config.json` (nie idą do gita). Roz�
 
 1. W Terminalu: `xcode-select --install` (daje `python3`), potem ADB: `brew install android-platform-tools` (Homebrew: [brew.sh](https://brew.sh)).
 2. Rozpakuj zip. Pliki `.command` pobrane z internetu macOS za pierwszym razem blokuje: kliknij **prawym przyciskiem → Otwórz → Otwórz**. Albo raz w Terminalu, w folderze decka: `xattr -dr com.apple.quarantine .`
+   Autostart po włączeniu Maca: raz kliknij `autostart.command` (albo w Terminalu `./autostart.command`). Deck wtedy sam startuje po zalogowaniu i sam wstaje, gdyby padł. Wyłączenie autostartu: `./autostart.command --off`.
 3. Uruchom `start.command` (wyłączasz `stop.command`).
 4. Daj zgody w **Ustawienia systemowe → Prywatność i ochrona**:
    - **Dostępność**: Terminal (bez tego nie działają skróty klawiszowe ani play/pauza),

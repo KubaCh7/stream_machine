@@ -30,10 +30,14 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     private static final String URL = "http://localhost:8080/";
     private static final String OFFLINE =
-        "<html><body style='margin:0;height:100vh;display:flex;align-items:center;justify-content:center;"
-        + "background:#0b0d12;color:#e5e7eb;font:18px sans-serif;text-align:center;line-height:1.5'>"
-        + "Brak po&#322;&#261;czenia z komputerem.<br>Odpal start.bat i sprawd&#378; kabel.<br>"
-        + "<small style='opacity:.6'>Pr&oacute;buj&#281; ponownie...</small></body></html>";
+        "<html><head><meta name='viewport' content='width=device-width'></head>"
+        + "<body style='margin:0;height:100vh;display:flex;align-items:center;justify-content:center;"
+        + "background:#0b0d12;color:#e5e7eb;font:18px sans-serif;text-align:center;line-height:1.5'><div>"
+        + "Brak po&#322;&#261;czenia z komputerem.<br>W&#322;&#261;cz deck na komputerze i sprawd&#378; kabel.<br>"
+        + "<small style='opacity:.6'>Pr&oacute;buj&#281; sam co 3 s</small><br>"
+        + "<button onclick=\"location.href='" + "http://localhost:8080/" + "'\" style='margin-top:18px;padding:12px 26px;border:0;"
+        + "border-radius:999px;background:#e5e7eb;color:#0b0d12;font:600 17px sans-serif'>Pon&oacute;w pr&oacute;b&#281;</button>"
+        + "</div></body></html>";
 
     private WebView web;
     private PermissionRequest pending;   // prosba strony o kamere (gesty), czeka na zgode Androida
