@@ -715,6 +715,7 @@ def claude_zdarzenie(e, raw, t=None):
         return
     sid = _z_hooka(raw, "session_id")[:80] or "?"
     teraz = time.time()
+    _AUTO["hook"] = teraz
     with CLAUDE_LOCK:
         s = CLAUDE.get(sid)
         if t and s and t < s.get("t", 0):
@@ -761,6 +762,54 @@ def _opis_narzedzia(name, inp):
     return name
 
 
+# Zapas bez hookow (np. Claude Code w aplikacji desktopowej): najnowszy plik rozmowy w ~/.claude/projects.
+# Plik rosnie = Claude pracuje; przestal rosnac = skonczyl (az do stukniecia albo przejscia do okna Claude).
+_AUTO = {"scan": 0.0, "tp": "", "mtime": 0.0, "working": False, "stop_since": 0.0, "seen": 0.0, "hook": 0.0}
+
+
+def _najnowsza_rozmowa():
+    teraz = time.time()
+    if teraz - _AUTO["scan"] < 3:
+        return _AUTO["tp"], _AUTO["mtime"]
+    _AUTO["scan"] = teraz
+    best, bt = "", 0.0
+    baza = Path.home() / ".claude" / "projects"
+    try:
+        for d in os.scandir(baza):
+            if not d.is_dir():
+                continue
+            for f in os.scandir(d.path):
+                if f.name.endswith(".jsonl"):
+                    m = f.stat().st_mtime
+                    if m > bt:
+                        best, bt = f.path, m
+    except OSError:
+        pass
+    _AUTO["tp"], _AUTO["mtime"] = best, bt
+    return best, bt
+
+
+def claude_auto_stan():
+    """Stan Claude z samego pliku rozmowy, gdy zaden hook nie dal znac (apka desktopowa bez hookow)."""
+    teraz = time.time()
+    if teraz - _AUTO["hook"] < 30 * 60:
+        return None                                     # hooki dzialaja, one sa dokladniejsze
+    tp, mt = _najnowsza_rozmowa()
+    if not tp:
+        return None
+    proj = Path(tp).parent.name.split("-")[-1] or "Claude"
+    if teraz - mt < 12 and mt > _AUTO["seen"]:
+        if not _AUTO["working"]:
+            _AUTO["working"], _AUTO["since"] = True, mt
+        _AUTO["stop_since"] = 0.0
+        return {"state": "working", "for": int(teraz - _AUTO.get("since", mt)), "msg": "", "proj": proj, "n": 1}
+    if _AUTO["working"]:
+        _AUTO["working"], _AUTO["stop_since"] = False, mt
+    if _AUTO["stop_since"] and _AUTO["seen"] < _AUTO["stop_since"] and teraz - _AUTO["stop_since"] < CLAUDE_TTL["stop"]:
+        return {"state": "stop", "for": int(teraz - _AUTO["stop_since"]), "msg": "", "proj": proj, "n": 1}
+    return None
+
+
 def claude_widok():
     """Ostatnie wiadomosci rozmowy z Claude (do podgladu na telefonie): Ty, Claude i uzyte narzedzia."""
     with CLAUDE_LOCK:
@@ -768,6 +817,9 @@ def claude_widok():
         top = sesje[0] if sesje else None
     tp = (top or {}).get("tp") or CLAUDE_OSTATNI[0]
     p = _transkrypt(tp) if tp else None
+    nowy, nowy_t = _najnowsza_rozmowa()
+    if nowy and (not p or (not top and nowy_t > p.stat().st_mtime)):
+        p = _transkrypt(nowy) or p                      # bez hookow: ostatnio zmieniana rozmowa
     if not p:
         return {"items": [], "state": (top or {}).get("state"), "proj": (top or {}).get("proj", "")}
     st = p.stat()
@@ -810,6 +862,7 @@ def claude_widok():
 
 def claude_przeczytane():
     """"Claude skonczyl" przeczytane (stukniecie na telefonie albo okno Claude na wierzchu): znika z decka."""
+    _AUTO["seen"] = time.time()
     with CLAUDE_LOCK:
         for sid in [k for k, s in CLAUDE.items() if s["state"] in ("stop", "idle")]:
             del CLAUDE[sid]
@@ -849,7 +902,7 @@ def okno_claude_na_wierzchu():
 def claude_stan():
     """Najwazniejszy stan ze wszystkich sesji: zatwierdzenie > praca > czekanie."""
     teraz = time.time()
-    if any(s["state"] in ("stop", "idle") for s in list(CLAUDE.values())):
+    if any(s["state"] in ("stop", "idle") for s in list(CLAUDE.values())) or (_AUTO["stop_since"] and _AUTO["seen"] < _AUTO["stop_since"]):
         try:
             if okno_claude_na_wierzchu():
                 claude_przeczytane()
@@ -859,7 +912,7 @@ def claude_stan():
         for sid in [k for k, s in CLAUDE.items() if teraz - s["seen"] > CLAUDE_TTL.get(s["state"], 1800)]:
             del CLAUDE[sid]
         if not CLAUDE:
-            return None
+            return claude_auto_stan()
         top = max(CLAUDE.values(), key=lambda s: (CLAUDE_RANK.get(s["state"], 0), s["since"]))
         return {"state": top["state"], "for": int(teraz - top["since"]), "msg": top["msg"], "proj": top["proj"],
                 "n": sum(1 for s in CLAUDE.values() if s["state"] == top["state"])}
