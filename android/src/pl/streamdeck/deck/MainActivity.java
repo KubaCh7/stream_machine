@@ -85,6 +85,7 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 Uri u = Uri.parse(url);
                 if (ours(u)) return false;
+                if ("deck".equals(u.getScheme()) && "claude-app".equals(u.getHost())) { openClaudeApp(); return true; }
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
                 return true;
             }
@@ -120,6 +121,15 @@ public class MainActivity extends Activity {
 
         setContentView(web);
         web.loadUrl(URL);
+    }
+
+    // Podglad Claude na decku -> aplikacja Claude na telefonie (albo jej strona w Sklepie Play)
+    private void openClaudeApp() {
+        Intent i = getPackageManager().getLaunchIntentForPackage("com.anthropic.claude");
+        if (i == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.anthropic.claude"));
+        try { startActivity(i); } catch (Exception e) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.anthropic.claude"))); } catch (Exception e2) { }
+        }
     }
 
     // Tylko http://localhost:8080 i http://127.0.0.1:8080 (nie np. localhost.zla-strona.pl)

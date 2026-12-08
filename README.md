@@ -93,6 +93,8 @@ python -m pip install --user winrt-runtime winrt-Windows.Media.Control winrt-Win
 
 **Z telefonu:** stuknij puste miejsce (albo przytrzymaj własny przycisk) i wybierz zakładkę **Strona** albo **Aplikacja**. W zakładce Aplikacja jest lista programów z komputera: stuknięcie dodaje przycisk z ikoną tej apki. Gdy zajmiesz ostatnie puste miejsce, w grupie pojawia się nowe.
 
+**Podgląd Claude:** stuknij pigułkę Claude albo pomarańczowy pasek, a otworzy się rozmowa: co napisałeś, co odpisał Claude i jakich narzędzi używa (odświeża się co 2 s). Przycisk **Apka Claude** otwiera aplikację Claude na telefonie. Podgląd czyta plik rozmowy Claude Code z `~/.claude` na komputerze, który podają hooki.
+
 **Stan Claude Code:** przy napisie „Aplikacje” widać pigułkę „Claude pracuje · 2:13” albo „Claude skończył”. „Skończył” znika po stuknięciu albo gdy przejdziesz na komputerze do okna Claude. Gdy Claude prosi o zatwierdzenie, z góry zjeżdża pomarańczowy pasek, a telefon wibruje. Stuknięcie paska go chowa. Pigułka jest na środku nad aplikacjami. Stan wysyłają hooki w `~/.claude/settings.json` (`UserPromptSubmit`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `Notification`, `PreToolUse` dla `AskUserQuestion|ExitPlanMode`, `Stop`, `StopFailure`, `SessionEnd`). Na każdym komputerze dodajesz je raz: `python3 dodaj_hooki_claude.py` (na Windowsie `python`). Skrypt niczego nie kasuje, a kopię zapisuje jako `settings.json.bak`. Każdy hook działa w tle i wysyła:
 
 ```

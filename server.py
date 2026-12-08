@@ -691,6 +691,7 @@ def toggle_state(name):
 # Kazda sesja osobno: {"state", "since", "msg", "proj", "t"}; na telefon idzie najwazniejszy stan.
 CLAUDE = {}
 CLAUDE_LOCK = threading.Lock()
+CLAUDE_OSTATNI = [""]   # plik ostatniej rozmowy (podglad dziala tez, gdy pigulka juz zniknela)
 CLAUDE_TTL = {"working": 20 * 60, "permission": 60 * 60, "stop": 30 * 60, "idle": 30 * 60}
 CLAUDE_RANK = {"permission": 3, "working": 2, "stop": 1, "idle": 1}
 
@@ -729,10 +730,82 @@ def claude_zdarzenie(e, raw, t=None):
         if e == "idle" and s and s["state"] == "permission":
             return   # przypomnienie o bezczynnosci nie zaslania czekania na zatwierdzenie
         cwd = _z_hooka(raw, "cwd")
+        tp = _z_hooka(raw, "transcript_path") or (s or {}).get("tp", "")
+        if tp:
+            CLAUDE_OSTATNI[0] = tp
         since = s["since"] if s and (s["state"] == e or (s["state"] == "permission" and e == "working")) else teraz
         CLAUDE[sid] = {"state": e, "since": since, "msg": msg[:160],
                        "proj": os.path.basename(cwd.rstrip("\\/")) if cwd else (s or {}).get("proj", ""),
-                       "t": t or teraz, "seen": teraz}
+                       "t": t or teraz, "seen": teraz, "tp": tp}
+
+
+def _transkrypt(tp):
+    """Plik rozmowy Claude Code (tylko .jsonl w ~/.claude). None, gdy sciezka jest podejrzana albo pliku nie ma."""
+    try:
+        p = Path(tp).resolve()
+        baza = (Path.home() / ".claude").resolve()
+        if p.suffix != ".jsonl" or baza not in p.parents or not p.is_file():
+            return None
+        return p
+    except (OSError, ValueError):
+        return None
+
+
+def _opis_narzedzia(name, inp):
+    inp = inp if isinstance(inp, dict) else {}
+    for k in ("description", "command", "file_path", "pattern", "url", "prompt", "query"):
+        v = inp.get(k)
+        if isinstance(v, str) and v.strip():
+            v = " ".join(v.split())
+            return name + ": " + (v[:117] + "..." if len(v) > 120 else v)
+    return name
+
+
+def claude_widok():
+    """Ostatnie wiadomosci rozmowy z Claude (do podgladu na telefonie): Ty, Claude i uzyte narzedzia."""
+    with CLAUDE_LOCK:
+        sesje = sorted(CLAUDE.values(), key=lambda x: (CLAUDE_RANK.get(x["state"], 0), x["since"]), reverse=True)
+        top = sesje[0] if sesje else None
+    tp = (top or {}).get("tp") or CLAUDE_OSTATNI[0]
+    p = _transkrypt(tp) if tp else None
+    if not p:
+        return {"items": [], "state": (top or {}).get("state"), "proj": (top or {}).get("proj", "")}
+    st = p.stat()
+    with open(p, "rb") as f:
+        f.seek(max(0, st.st_size - 600_000))
+        dane = f.read().decode("utf-8", "replace").splitlines()
+    if st.st_size > 600_000:
+        dane = dane[1:]                                  # pierwsza linijka urwana w polowie
+    items = []
+    for linia in dane:
+        try:
+            o = json.loads(linia)
+        except ValueError:
+            continue
+        if not isinstance(o, dict) or o.get("isSidechain") or o.get("isMeta"):
+            continue
+        typ, m = o.get("type"), o.get("message") or {}
+        tresc = m.get("content") if isinstance(m, dict) else None
+        if typ == "user":
+            teksty = [tresc] if isinstance(tresc, str) else [c.get("text", "") for c in tresc or [] if isinstance(c, dict) and c.get("type") == "text"]
+            for t in teksty:
+                t = (t or "").strip()
+                if t and not t.startswith(("<command-", "<local-command", "<system-reminder", "Caveat:")):
+                    items.append({"who": "user", "text": t[:4000]})
+        elif typ == "assistant" and isinstance(tresc, list):
+            for c in tresc:
+                if not isinstance(c, dict):
+                    continue
+                if c.get("type") == "text" and (c.get("text") or "").strip():
+                    items.append({"who": "claude", "text": c["text"].strip()[:8000]})
+                elif c.get("type") == "tool_use":
+                    opis = _opis_narzedzia(str(c.get("name", "")), c.get("input"))
+                    if items and items[-1]["who"] == "tool" and len(items[-1]["text"].split("\n")) < 6:
+                        items[-1]["text"] += "\n" + opis   # kilka narzedzi pod rzad w jednym dymku
+                    else:
+                        items.append({"who": "tool", "text": opis})
+    return {"items": items[-40:], "state": (top or {}).get("state"), "proj": (top or {}).get("proj", "") or p.parent.name,
+            "v": f"{st.st_mtime_ns}-{st.st_size}"}
 
 
 def claude_przeczytane():
@@ -956,6 +1029,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "max-age=31536000, immutable")
             self.end_headers()
             return self.wfile.write(data)
+        if path == "/claude/view":
+            try:
+                return self.send(200, json.dumps(claude_widok(), ensure_ascii=False))
+            except Exception as e:
+                return self.send(200, json.dumps({"items": [], "error": str(e)[:200]}))
         if path == "/lyrics":
             return self.send(200, json.dumps(tekst_piosenki(), ensure_ascii=False))
         if path == "/cover":
