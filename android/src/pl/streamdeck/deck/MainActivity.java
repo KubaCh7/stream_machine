@@ -6,6 +6,10 @@ import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.view.DisplayCutout;
+import android.view.WindowInsets;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.graphics.Color;
@@ -92,6 +96,23 @@ public class MainActivity extends Activity {
                 showOffline();
             }
         });
+
+        // Android 15+: okno zawsze na caly ekran, wiec odsuwamy strone od dziury na kamere
+        if (Build.VERSION.SDK_INT >= 28) {
+            web.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets ins) {
+                    DisplayCutout c = ins.getDisplayCutout();
+                    if (c != null) v.setPadding(c.getSafeInsetLeft(), c.getSafeInsetTop(), c.getSafeInsetRight(), c.getSafeInsetBottom());
+                    else v.setPadding(0, 0, 0, 0);
+                    return ins;
+                }
+            });
+        }
+        // Android 13+ (przewidywane cofanie): gest Wstecz nie zamyka decka, tylko przeladowuje strone
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                new OnBackInvokedCallback() { @Override public void onBackInvoked() { web.loadUrl(URL); } });
+        }
 
         setContentView(web);
         web.loadUrl(URL);

@@ -7,7 +7,7 @@ $A    = Join-Path $env:LOCALAPPDATA 'Android'
 $env:JAVA_HOME = (Get-ChildItem $A -Directory -Filter 'jdk-17*' | Select-Object -First 1).FullName
 $jdk  = Join-Path $env:JAVA_HOME 'bin'
 $bt   = Join-Path $A 'sdk\build-tools\34.0.0'
-$jar  = Join-Path $A 'sdk\platforms\android-30\android.jar'
+$jar  = Join-Path $A 'sdk\platforms\android-36\android.jar'
 $out  = Join-Path $here 'build'
 
 function Invoke-Tool { & $args[0] @($args[1..($args.Count - 1)]); if ($LASTEXITCODE) { throw "Blad: $($args[0])" } }
@@ -18,7 +18,7 @@ New-Item -ItemType Directory -Force "$out\gen", "$out\classes", "$out\dex" | Out
 # 1. Zasoby (ikona) + manifest
 Invoke-Tool "$bt\aapt2.exe" compile --dir "$here\res" -o "$out\res.zip"
 Invoke-Tool "$bt\aapt2.exe" link -o "$out\unsigned.apk" -I $jar --manifest "$here\AndroidManifest.xml" `
-    --java "$out\gen" --min-sdk-version 21 --target-sdk-version 30 "$out\res.zip"
+    --java "$out\gen" --min-sdk-version 21 --target-sdk-version 36 "$out\res.zip"
 
 # 2. Java -> .class -> classes.dex
 $src = Get-ChildItem "$here\src", "$out\gen" -Recurse -Filter *.java | ForEach-Object FullName
