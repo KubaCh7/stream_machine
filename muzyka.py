@@ -98,6 +98,52 @@ except Exception:          # brak pakietow winrt albo nie Windows
     PYWINRT = False
 
 
+_PROC = {}   # nazwa -> (czas sprawdzenia, czy dziala)
+
+
+def proces_dziala(nazwa="spotify.exe"):
+    """Czy proces o tej nazwie dziala (Windows, bez PowerShella; wynik trzymany 0.8 s).
+    Gdy nie da sie sprawdzic, zwraca True, zeby niczego nie psuc."""
+    if not WIN:
+        return True
+    nazwa = nazwa.lower()
+    t, ok = _PROC.get(nazwa, (0.0, True))
+    if time.time() - t < 0.8:
+        return ok
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class PE(ctypes.Structure):
+            _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD), ("th32ProcessID", wintypes.DWORD),
+                        ("th32DefaultHeapID", ctypes.c_size_t), ("th32ModuleID", wintypes.DWORD), ("cntThreads", wintypes.DWORD),
+                        ("th32ParentProcessID", wintypes.DWORD), ("pcPriClassBase", ctypes.c_long), ("dwFlags", wintypes.DWORD),
+                        ("szExeFile", ctypes.c_wchar * 260)]
+        k32 = ctypes.windll.kernel32
+        k32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+        k32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+        for f in (k32.Process32FirstW, k32.Process32NextW):
+            f.argtypes, f.restype = [wintypes.HANDLE, ctypes.POINTER(PE)], wintypes.BOOL
+        k32.CloseHandle.argtypes = [wintypes.HANDLE]
+        snap = k32.CreateToolhelp32Snapshot(2, 0)
+        if not snap or snap == wintypes.HANDLE(-1).value:
+            return True
+        try:
+            e = PE(); e.dwSize = ctypes.sizeof(PE)
+            ok, more = False, k32.Process32FirstW(snap, ctypes.byref(e))
+            while more:
+                if e.szExeFile.lower() == nazwa:
+                    ok = True
+                    break
+                more = k32.Process32NextW(snap, ctypes.byref(e))
+        finally:
+            k32.CloseHandle(snap)
+    except Exception:
+        return True
+    _PROC[nazwa] = (time.time(), ok)
+    return ok
+
+
 class TerazGraWinRT:
     """Ta sama obsluga co TerazGra, ale w watku serwera przez PyWinRT (bez PowerShella).
     zrodlo: "spotify" = tylko sesja Spotify (inaczej nic), "wszystko" = to, co Windows uzna za biezace."""
@@ -106,6 +152,8 @@ class TerazGraWinRT:
 
     def _sesja(self, mgr):
         if self.zrodlo == "spotify":
+            if not proces_dziala("spotify.exe"):   # Spotify zamkniety: Windows potrafi chwile trzymac stara sesje
+                return None
             for s in mgr.get_sessions():
                 if "spotify" in (s.source_app_user_model_id or "").lower():
                     return s

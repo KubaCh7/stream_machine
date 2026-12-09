@@ -1513,7 +1513,8 @@ async function poll() {
   } catch (e) { setOnline(false); }
   finally { polling = false; }
 }
-function startPolling() { clearInterval(pollTimer); poll(); pollTimer = setInterval(poll, 2000); }
+let pollN = 0;   // co 1 s, gdy gra muzyka (widzet szybko znika po zamknieciu Spotify), inaczej co 2 s
+function startPolling() { clearInterval(pollTimer); poll(); pollTimer = setInterval(() => { if (NOW || ++pollN % 2 === 0) poll(); }, 1000); }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') startPolling(); else clearInterval(pollTimer);
 });
@@ -1925,6 +1926,7 @@ function gEmit(a) {
       .catch(() => gSay('Brak połączenia z komputerem', 1500));
     return;
   }
+  if (!NOW) { gSay('Nic nie gra', 1200); return; }   // np. Spotify zamkniety: gest nic nie robi (nie odpala innej muzyki)
   if (a === 'next') gSay('Następny ⏭'); else if (a === 'prev') gSay('⏮ Poprzedni'); else gSay(NOW && NOW.playing ? 'Pauza ⏸' : 'Graj ▶');
   pAct(a);
 }

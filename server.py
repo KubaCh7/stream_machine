@@ -1381,6 +1381,10 @@ class Handler(BaseHTTPRequestHandler):
                         return self.send(200, json.dumps({"ok": True, "state": current_state()}))
                     if TERAZ.steruj(b0["keys"][0]):
                         return self.send(200, json.dumps({"ok": True, "state": current_state(fresh=True)}))
+                    import muzyka
+                    if not muzyka.proces_dziala("spotify.exe"):
+                        # Spotify zamkniety: nie wysylamy klawisza multimediow (Windows sterowalby przegladarka albo czyms innym)
+                        return self.send(409, json.dumps({"ok": False, "error": "Spotify jest wyłączony"}))
                 # Ciszej / Glosniej przy suwaku ustawionym na Spotify: zmieniaja glosnosc Spotify, nie calego komputera
                 if buttons[i].get("action") == "key" and buttons[i].get("keys") in (["vol_up"], ["vol_down"])                         and load_config().get("volume_target") == "spotify":
                     suwak_glosnosci(step=5 if buttons[i]["keys"] == ["vol_up"] else -5)
@@ -1557,6 +1561,11 @@ def teraz_gra():
     if not TERAZ:
         return None
     TERAZ.zrodlo = load_config().get("now_source", "spotify")
+    if TERAZ.zrodlo == "spotify" and WIN:
+        import muzyka
+        if not muzyka.proces_dziala("spotify.exe"):
+            TERAZ.ostatnio_uzyte = time.time()   # pomocnik dalej czeka, zeby widzet wrocil od razu po wlaczeniu Spotify
+            return None                          # Spotify zamkniety: widzet znika od razu, bez starej sesji
     return TERAZ.teraz()
 
 
