@@ -1509,6 +1509,7 @@ async function poll() {
       NOW = n; nowAt = performance.now(); renderNow(); playerUpdate();
     }
     if (d.volume && typeof d.volume === 'object' && !volDrag) { VOL = d.volume.level; VOLT = d.volume.target; renderVolume(); }
+    if (d.music_on !== undefined && !!d.music_on !== MUSIC_ON) { MUSIC_ON = !!d.music_on; gestures(cfg && cfg.gestures); }
     renderClaude(d.claude || null);
   } catch (e) { setOnline(false); }
   finally { polling = false; }
@@ -1931,12 +1932,13 @@ function gEmit(a) {
   pAct(a);
 }
 
+let MUSIC_ON = true;   // z komputera: false = Spotify wylaczony (przy widzecie "tylko Spotify"), gesty i kamera gasna
 let GSTATE = { cam: '', model: '', err: '' };   // dla ekranu testu
 let gPcBroken = false;   // liczenie na komputerze padlo: do przeladowania strony liczy telefon
 function gRestart() { gStop(); gestures(cfg && cfg.gestures); }
 function gStop() { if (G) { G.stop(); G = null; gdot.className = ''; } }
 async function gestures(on) {
-  on = (!!on || !!GTEST) && document.visibilityState === 'visible';
+  on = ((!!on && MUSIC_ON) || !!GTEST) && document.visibilityState === 'visible';   // Spotify zamkniety = kamera wylaczona
   if (on === !!G) return;
   if (!on) { G.stop(); G = null; gdot.className = ''; return; }
   GSTATE = { cam: 'uruchamiam…', model: HL ? 'gotowy (' + HLdel + ')' : 'ładuję…', err: '' };

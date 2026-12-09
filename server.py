@@ -1187,7 +1187,7 @@ class Handler(BaseHTTPRequestHandler):
             # Jedno zapytanie co 2 s: stany + wersje plikow (zamiast /state i /version osobno)
             return self.send(200, json.dumps({"state": current_state(), "web": web_version(),
                                               "config": CONFIG_PATH.stat().st_mtime, "battery": baterie_z_nazwami(),
-                                              "now": teraz_gra(), "claude": claude_stan(),
+                                              "now": teraz_gra(), "music_on": muzyka_wlaczona(), "claude": claude_stan(),
                                               "volume": suwak_glosnosci()}, ensure_ascii=False))
         if path.startswith("/mp/"):
             # Model dloni do gestow (MediaPipe): pobierany raz na komputer, potem z dysku
@@ -1554,6 +1554,16 @@ def tekst_piosenki():
         _TEKSTY.clear()
     _TEKSTY[key] = wynik
     return wynik
+
+
+def muzyka_wlaczona():
+    """Czy gesty z kamery maja dzialac: przy widzecie "tylko Spotify" tylko wtedy, gdy Spotify jest wlaczony."""
+    if load_config().get("now_source", "spotify") != "spotify":
+        return True
+    import muzyka
+    if MAC:
+        return muzyka.TerazGraMac.dziala()
+    return muzyka.proces_dziala("spotify.exe")
 
 
 def teraz_gra():
