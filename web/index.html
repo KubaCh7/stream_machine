@@ -1741,7 +1741,9 @@ function GestureEngine(emit, aspect, sens) {
     // kolko: kierunek ruchu czubka palca musi sie obrocic o "engage" stopni w czasie "within"; potem krok co "step" stopni
     rot: { engage: H ? 220 : Lo ? 320 : 270, within: H ? 5000 : 4000, step: H ? 35 : Lo ? 60 : 45, minStep: 0.035, maxTurn: 150,
       cons: H ? 0.55 : Lo ? 0.75 : 0.65, idle: 900, mem: 700 },
-    hold: H ? 400 : Lo ? 800 : 600, holdCool: 1500, gone: 700 };
+    hold: H ? 400 : Lo ? 800 : 600, holdCool: 1500, gone: 700,
+    // piesc: w gore i w dol (albo w dol i w gore) w ciagu "win" ms, kazdy odcinek co najmniej "dy" wielkosci dloni
+    fist: { win: H ? 1600 : 1300, dy: H ? 0.45 : Lo ? 0.8 : 0.6, dom: 1.3, mem: 500, cool: 1500 } };
   let dtE = 33, lt = 0;
   const slow = () => dtE > 180;
   this.dbg = { pose: 'NONE', raw: 'NONE', P: 0, why: 'brak dłoni', fps: 0 };
@@ -1750,7 +1752,7 @@ function GestureEngine(emit, aspect, sens) {
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const fs = {}; let pose = 'NONE', rawPose = 'NONE', poseN = 0;
   let buf = [], since = null, cool = 0, lockDir = null, lockUntil = 0, armedSwipe = true, seenAt = 0;
-  let holdT = null, holdDone = false, thumbAt = -1e9, thumbDir = 0, pointAt = -1e9;
+  let holdT = null, holdDone = false, thumbAt = -1e9, thumbDir = 0, pointAt = -1e9, fistAt = -1e9;
   let tip = null, rot = null;                      // wygladzony czubek palca i stan kolka
   function finger(L, pip, t, k) {                  // wyprostowany / zgiety (3D), z histereza
     const r = d3(L[0], L[t]) / d3(L[0], L[pip]);
@@ -1824,6 +1826,21 @@ function GestureEngine(emit, aspect, sens) {
     cool = t + S.cool; lockDir = dir; lockUntil = t + S.oppLock; armedSwipe = false; buf = [];
     return true;
   }
+  // Piesc (jak na obrazku) i ruch w gore i w dol: szukamy w historii srodka dloni szczytu i powrotu
+  function fistUpDown(t) {
+    const F = C.fist, b = buf.filter(q => t - q.t <= F.win);
+    if (b.length < 3) return false;
+    const P = b[b.length - 1].P, y0 = b[0].y, y1 = b[b.length - 1].y;
+    let lo = 0, hi = 0;
+    b.forEach((q, i) => { if (q.y < b[lo].y) lo = i; if (q.y > b[hi].y) hi = i; });
+    const xs = b.map(q => q.x), wx = (Math.max(...xs) - Math.min(...xs)) / P;
+    const up = (y0 - b[lo].y) / P, back = (y1 - b[lo].y) / P;            // w gore, potem w dol
+    const down = (b[hi].y - y0) / P, back2 = (b[hi].y - y1) / P;         // albo w dol, potem w gore
+    const ok = (up >= F.dy && back >= F.dy && lo > 0 && lo < b.length - 1) || (down >= F.dy && back2 >= F.dy && hi > 0 && hi < b.length - 1);
+    if (!ok || Math.max(up, down) < F.dom * wx) return false;            // ruch glownie pionowy
+    emit('fist'); cool = t + F.cool; buf = [];
+    return true;
+  }
   this.update = (raw, t) => {
     if (lt) dtE = 0.8 * dtE + 0.2 * Math.min(1000, t - lt);
     lt = t; this.dbg.fps = Math.round(1000 / dtE);
@@ -1844,6 +1861,7 @@ function GestureEngine(emit, aspect, sens) {
     if (poseN >= C.confirm) pose = p;
     if (p === 'THUMB') { thumbAt = t; thumbDir = tdir; }
     if (p === 'POINT') pointAt = t;
+    if (p === 'FIST' || p === 'THUMB') fistAt = t;   // kciuk przy piesci bywa troche odstawiony
     this.dbg.raw = p; this.dbg.pose = pose;
     const c = { x: (L[0].x + L[5].x + L[9].x + L[17].x) / 4, y: (L[0].y + L[5].y + L[9].y + L[17].y) / 4 };
     buf.push({ t, x: c.x, y: c.y, P }); buf = buf.filter(q => t - q.t <= Math.max(C.swipe.win, 6 * dtE));
@@ -1857,6 +1875,7 @@ function GestureEngine(emit, aspect, sens) {
     if (!armedSwipe && sp < 0.8) armedSwipe = true;
     // kciuk w bok teraz albo przed chwila (rozmazana klatka w ruchu)
     if (armedSwipe && t - thumbAt < C.swipe.thumbMem && thumbDir && swipe(t, thumbDir)) return true;
+    if (t - fistAt < C.fist.mem && fistUpDown(t)) return true;
     if (pose === 'VICTORY' && sp < 1.5) {
       if (holdT == null) holdT = t;
       if (!holdDone && t - holdT >= C.hold) { holdDone = true; cool = t + C.holdCool; emit('play_pause'); }
@@ -1870,11 +1889,18 @@ function gVolume(step) {
     .then(r => r.json()).then(d => { if (d && d.level != null) { gSay((step > 0 ? 'Głośniej ↻ ' : '↺ Ciszej ') + Math.round(d.level) + '%'); VOL = d.level; } else gSay(step > 0 ? 'Głośniej ↻' : '↺ Ciszej'); })
     .catch(() => {});
 }
-const GNAME = { next: 'Następny ⏭', prev: '⏮ Poprzedni', vol_up: 'Głośniej ↻', vol_down: '↺ Ciszej', play_pause: 'Pauza / Graj ⏯' };
+const GNAME = { next: 'Następny ⏭', prev: '⏮ Poprzedni', vol_up: 'Głośniej ↻', vol_down: '↺ Ciszej', play_pause: 'Pauza / Graj ⏯', fist: 'Pięść ↕' };
 let GTEST = null;   // otwarty ekran "Test gestow": gesty tylko sie pokazuja, nic nie wysylaja
 function gEmit(a) {
   if (GTEST) { GTEST.last(a); buzz(12); return; }
   if (a === 'vol_up' || a === 'vol_down') return gVolume(a === 'vol_up' ? 4 : -4);
+  if (a === 'fist') {   // przycisk decka wybrany w ustawieniach (apka albo strona)
+    const want = cfg && cfg.gesture_fist, i = want ? cfg.buttons.findIndex(b => b.label === want) : -1;
+    if (i < 0) return gSay(want ? 'Nie ma przycisku „' + want + '”' : 'Pięść: wybierz apkę w Ustawieniach', 1600);
+    gSay('Otwieram ' + want, 1200);
+    fetch('/press/' + i, { method: 'POST' }).catch(() => {});
+    return;
+  }
   if (a === 'next') gSay('Następny ⏭'); else if (a === 'prev') gSay('⏮ Poprzedni'); else gSay(NOW && NOW.playing ? 'Pauza ⏸' : 'Graj ▶');
   pAct(a);
 }
@@ -2020,7 +2046,7 @@ gtest.innerHTML = '<div class="gt-cam"><div class="gt-view"><canvas></canvas></d
   + '<div class="gt-err"></div><div class="gt-row">Czułość: <span class="gt-sens"></span></div><div class="gt-row">Liczy: <span class="gt-del"></span></div>'
   + '<div class="gt-row"><button class="gt-on"></button><button class="gt-close">Zamknij</button></div>'
   + '<div class="gt-help">Dłoń 30-60 cm od przedniej kamery, dobre światło. Pięść z kciukiem w prawo i płynny ruch w prawo = następny (kciuk w lewo, ruch w lewo = poprzedni). '
-  + 'Kółko palcem wskazującym: zgodnie z zegarem głośniej, przeciwnie ciszej. Dwa palce (V) przytrzymane = pauza/graj. W teście gesty tylko się pokazują, nic nie wysyłają.</div></div>';
+  + 'Kółko palcem wskazującym: zgodnie z zegarem głośniej, przeciwnie ciszej. Dwa palce (V) przytrzymane = pauza/graj. Pięść w górę i w dół = apka/strona z ustawień. W teście gesty tylko się pokazują, nic nie wysyłają.</div></div>';
 const gtCan = gtest.querySelector('canvas'), gtCtx = gtCan.getContext('2d'), gtBig = gtest.querySelector('.gt-big');
 const gtDl = gtest.querySelector('dl'), gtErr = gtest.querySelector('.gt-err'), gtOn = gtest.querySelector('.gt-on'), gtSens = gtest.querySelector('.gt-sens');
 const POSE_PL = { THUMB: 'kciuk w bok', OPEN: 'otwarta dłoń', POINT: 'palec wskazujący', VICTORY: 'znak V', FIST: 'pięść', NONE: 'inny układ' };

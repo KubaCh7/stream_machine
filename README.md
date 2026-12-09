@@ -44,6 +44,7 @@ Autostart: skrót do `Deck.exe` w folderze `shell:startup` (Win+R → `shell:sta
 - jak w BMW: kółko palcem wskazującym zgodnie z zegarem = głośniej, przeciwnie = ciszej (krok co 60°, pierwszy po prawie pełnym kółku),
 - pięść z kciukiem w prawo i płynny ruch ręki w prawo = następny utwór, kciuk w lewo i ruch w lewo = poprzedni (powrót ręki się nie liczy),
 - znak V (dwa palce) przytrzymany ok. 0,6 s = pauza / graj.
+- pięść i ruch w górę i w dół = przycisk decka wybrany w Ustawieniach → Gesty z kamery → **Pięść** (apka albo strona; strony otwierają się w prywatnym oknie Brave, jeśli tak ustawione w przycisku).
 
 Gest działa tylko, gdy dłoń jest blisko telefonu i chwilę była w kadrze; zielona kropka w lewym dolnym rogu rośnie, gdy dłoń jest widoczna. Kółko zmienia głośność Spotify albo całego komputera (wybór w tej samej sekcji). Przy pierwszym włączeniu komputer pobiera model (ok. 23 MB, stałe wersje ze sprawdzaniem sum SHA-256) do folderu `mediapipe/`. Wibracje wyłączasz w **Po kliknięciu → Wibracje**. **Test gestów** (Ustawienia → Gesty z kamery → Testuj, albo stuknięcie kropki) pokazuje podgląd kamery, szkielet dłoni i co deck widzi; tam też czułość i czym liczyć. **Komputer** (domyślnie w Auto, gdy się da): telefon wysyła przez kabel małe klatki JPEG, a komputer liczy dłoń pakietem `mediapipe` dla Pythona (~10 ms na klatkę, ok. 30 klatek/s nawet na słabym telefonie). Pakiet deck instaluje sam po wybraniu "Komputer" (`pip install mediapipe`, ok. 100 MB); bez niego liczy telefon (GPU albo procesor, Auto mierzy oba).
 

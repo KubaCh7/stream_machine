@@ -1234,6 +1234,7 @@ class Handler(BaseHTTPRequestHandler):
                 "ui_scale": cfg.get("ui_scale", 100),   # powiekszenie calego decka w % (male telefony)
                 "lite": cfg.get("lite", "off"),         # tryb lekki (slabe telefony): on / off
                 "gesture_sens": cfg.get("gesture_sens", "normal"),
+                "gesture_fist": cfg.get("gesture_fist", ""),
                 "gestures": cfg.get("gestures", False),  # gesty z przedniej kamery telefonu (domyslnie wylaczone)
                 "vibrate": cfg.get("vibrate", True),     # wibracje telefonu po kliknieciu i gescie
                 # Bialy blysk po kliknieciu / przy odciszaniu (ustawiane w oknie "Deck - ustawienia")

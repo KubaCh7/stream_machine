@@ -792,6 +792,13 @@ function vDeck(data) {
   const gest = section('Gesty z kamery',
     switchRow('Steruj muzyką ruchem ręki', 'Przednia kamera telefonu, dłoń ok. 30-60 cm od niej. Jak w BMW: kółko palcem wskazującym zgodnie z zegarem = głośniej, przeciwnie = ciszej. Pięść z kciukiem w prawo i płynny ruch w prawo = następny, kciuk w lewo i ruch w lewo = poprzedni. Dwa palce (V) przytrzymane = pauza/graj. Za pierwszym razem komputer pobiera model dłoni (ok. 23 MB)', OPTIONS.gestures === true, v => setOption('gestures', v)),
     segRow([['spotify', 'Spotify'], ['system', 'Cały komputer']], OPTIONS.gesture_volume || 'spotify', v => setOption('gesture_volume', v), 'Kółko palcem zmienia głośność'),
+    (() => { const r = textRow('Pięść: ruch w górę i w dół', 'Otwiera wybraną apkę albo stronę z decka (strony w prywatnym oknie Brave, jeśli tak ustawione)');
+      const sel = el('select'); sel.style.cssText = 'max-width:46%;height:34px;border-radius:9px;border:0;padding:0 8px;background:var(--raised);color:inherit;font:inherit;font-size:13.5px';
+      const opts = [['', 'Nic']].concat(flat().filter(b => b.action === 'open' || b.action === 'url').map(b => [b.label, b.label + (b.action === 'url' ? ' (strona)' : '')]));
+      if (OPTIONS.gesture_fist && !opts.some(o => o[0] === OPTIONS.gesture_fist)) opts.push([OPTIONS.gesture_fist, OPTIONS.gesture_fist + ' (nie ma na decku)']);
+      opts.forEach(([v, t]) => { const o = el('option', null, t); o.value = v; if (v === (OPTIONS.gesture_fist || '')) o.selected = true; sel.appendChild(o); });
+      sel.onchange = () => setOption('gesture_fist', sel.value);
+      r.appendChild(sel); return r; })(),
     segRow([['low', 'Mniejsza'], ['normal', 'Normalna'], ['high', 'Większa']], OPTIONS.gesture_sens || 'normal', v => setOption('gesture_sens', v), 'Czułość (Większa = łatwiej, np. słaby telefon)'),
     (() => { const r = textRow('Test gestów', ON_PHONE ? 'Podgląd kamery i co widzi deck: kamera, model, dłoń, odległość' : 'Otwórz na telefonie: stuknij kropkę gestów w lewym dolnym rogu decka');
       if (ON_PHONE) { const a = el('a', 'pill', 'Testuj'); a.href = '/#gtest'; a.style.textDecoration = 'none'; a.style.color = 'inherit'; r.appendChild(a); }
