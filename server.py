@@ -311,7 +311,7 @@ def _gesty_pc_model(instaluj):
 
 
 def gesty_pc_klatka(jpg):
-    """JPEG z telefonu -> 21 punktow dloni [[x, y], ...] (0-1) albo None."""
+    """JPEG z telefonu -> 21 punktow dloni [[x, y, z], ...] (0-1) albo None."""
     import numpy as np
     import cv2
     import mediapipe as mp
@@ -328,7 +328,7 @@ def gesty_pc_klatka(jpg):
         r = lm.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts)
     if not r.hand_landmarks:
         return None
-    return [[round(p.x, 4), round(p.y, 4)] for p in r.hand_landmarks[0]]
+    return [[round(p.x, 4), round(p.y, 4), round(p.z, 4)] for p in r.hand_landmarks[0]]
 
 
 # ---------------- Aplikacje z komputera (dodawane z telefonu) ----------------
