@@ -1234,7 +1234,7 @@ class Handler(BaseHTTPRequestHandler):
                 "ui_scale": cfg.get("ui_scale", 100),   # powiekszenie calego decka w % (male telefony)
                 "lite": cfg.get("lite", "off"),         # tryb lekki (slabe telefony): on / off
                 "gesture_sens": cfg.get("gesture_sens", "normal"),
-                "gesture_fist": cfg.get("gesture_fist", ""),
+                "gesture_fist": cfg.get("gesture_fist", ""), "gesture_fist_url": cfg.get("gesture_fist_url", ""),
                 "gestures": cfg.get("gestures", False),  # gesty z przedniej kamery telefonu (domyslnie wylaczone)
                 "vibrate": cfg.get("vibrate", True),     # wibracje telefonu po kliknieciu i gescie
                 # Bialy blysk po kliknieciu / przy odciszaniu (ustawiane w oknie "Deck - ustawienia")
@@ -1329,6 +1329,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, json.dumps({"lm": gesty_pc_klatka(raw)}))
             except Exception as e:
                 return self.send(503, json.dumps({"error": str(e)[:300], "state": _GPC["state"]}, ensure_ascii=False))
+        if self.path == "/gest/fist":   # gest piesci: przycisk decka albo wlasny adres z ustawien (adres bierzemy z configu, nie od telefonu)
+            cfg = load_config()
+            cel = cfg.get("gesture_fist", "")
+            try:
+                if cel == "@url":
+                    open_url({"url": cfg.get("gesture_fist_url", ""), "private": cfg.get("gesture_fist_private", True)})
+                    return self.send(200, json.dumps({"ok": True, "name": cfg.get("gesture_fist_url", "")}, ensure_ascii=False))
+                b = next((x for x in cfg["buttons"] if cel and x.get("label") == cel and x.get("action") in ("open", "url")), None)
+                if not b:
+                    return self.send(404, json.dumps({"error": "Pięść: wybierz apkę albo stronę w Ustawieniach"}, ensure_ascii=False))
+                _w_tle(lambda: run_button(b)) if MAC else run_button(b)
+                return self.send(200, json.dumps({"ok": True, "name": cel}, ensure_ascii=False))
+            except Exception as e:
+                return self.send(500, json.dumps({"error": str(e)}, ensure_ascii=False))
         if self.path.split("?")[0] == "/gest/pc":   # stan liczenia na komputerze (?install=1: doinstaluj pakiet)
             ok = gesty_pc_model(instaluj="install=1" in self.path) is not None
             return self.send(200, json.dumps({"ok": ok, "state": _GPC["state"], "msg": _GPC["msg"]}, ensure_ascii=False))

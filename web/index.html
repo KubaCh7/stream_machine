@@ -1894,11 +1894,9 @@ let GTEST = null;   // otwarty ekran "Test gestow": gesty tylko sie pokazuja, ni
 function gEmit(a) {
   if (GTEST) { GTEST.last(a); buzz(12); return; }
   if (a === 'vol_up' || a === 'vol_down') return gVolume(a === 'vol_up' ? 4 : -4);
-  if (a === 'fist') {   // przycisk decka wybrany w ustawieniach (apka albo strona)
-    const want = cfg && cfg.gesture_fist, i = want ? cfg.buttons.findIndex(b => b.label === want) : -1;
-    if (i < 0) return gSay(want ? 'Nie ma przycisku „' + want + '”' : 'Pięść: wybierz apkę w Ustawieniach', 1600);
-    gSay('Otwieram ' + want, 1200);
-    fetch('/press/' + i, { method: 'POST' }).catch(() => {});
+  if (a === 'fist') {   // apka, strona z decka albo wlasny adres (wybor w ustawieniach; komputer bierze go ze swojego configu)
+    fetch('/gest/fist', { method: 'POST' }).then(r => r.json()).then(d => gSay(d.ok ? 'Otwieram ' + String(d.name).replace(/^https?:\/\//, '').slice(0, 30) : (d.error || 'Nie wyszło'), 1500))
+      .catch(() => gSay('Brak połączenia z komputerem', 1500));
     return;
   }
   if (a === 'next') gSay('Następny ⏭'); else if (a === 'prev') gSay('⏮ Poprzedni'); else gSay(NOW && NOW.playing ? 'Pauza ⏸' : 'Graj ▶');

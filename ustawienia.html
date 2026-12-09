@@ -796,9 +796,18 @@ function vDeck(data) {
       const sel = el('select'); sel.style.cssText = 'max-width:46%;height:34px;border-radius:9px;border:0;padding:0 8px;background:var(--raised);color:inherit;font:inherit;font-size:13.5px';
       const opts = [['', 'Nic']].concat(flat().filter(b => b.action === 'open' || b.action === 'url').map(b => [b.label, b.label + (b.action === 'url' ? ' (strona)' : '')]));
       if (OPTIONS.gesture_fist && !opts.some(o => o[0] === OPTIONS.gesture_fist)) opts.push([OPTIONS.gesture_fist, OPTIONS.gesture_fist + ' (nie ma na decku)']);
+      opts.push(['@url', 'Własna strona…']);
       opts.forEach(([v, t]) => { const o = el('option', null, t); o.value = v; if (v === (OPTIONS.gesture_fist || '')) o.selected = true; sel.appendChild(o); });
-      sel.onchange = () => setOption('gesture_fist', sel.value);
+      sel.onchange = () => { setOption('gesture_fist', sel.value); OPTIONS.gesture_fist = sel.value; renderPanel(); };
       r.appendChild(sel); return r; })(),
+    ...(OPTIONS.gesture_fist === '@url' ? [
+      (() => { const r = textRow('Adres strony', 'np. youtube.com albo https://…');
+        const inp = el('input'); inp.type = 'url'; inp.placeholder = 'adres strony'; inp.value = OPTIONS.gesture_fist_url || '';
+        inp.style.cssText = 'width:52%;height:34px;border-radius:9px;border:0;padding:0 10px;background:var(--raised);color:inherit;font:inherit;font-size:13.5px';
+        const save = () => { if ((inp.value || '').trim() !== (OPTIONS.gesture_fist_url || '')) { OPTIONS.gesture_fist_url = inp.value.trim(); setOption('gesture_fist_url', inp.value.trim()); } };
+        inp.onchange = save; inp.onblur = save; inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); };
+        r.appendChild(inp); return r; })(),
+      switchRow('Okno prywatne w Brave', 'Bez historii i zalogowania', OPTIONS.gesture_fist_private !== false, v => setOption('gesture_fist_private', v))] : []),
     segRow([['low', 'Mniejsza'], ['normal', 'Normalna'], ['high', 'Większa']], OPTIONS.gesture_sens || 'normal', v => setOption('gesture_sens', v), 'Czułość (Większa = łatwiej, np. słaby telefon)'),
     (() => { const r = textRow('Test gestów', ON_PHONE ? 'Podgląd kamery i co widzi deck: kamera, model, dłoń, odległość' : 'Otwórz na telefonie: stuknij kropkę gestów w lewym dolnym rogu decka');
       if (ON_PHONE) { const a = el('a', 'pill', 'Testuj'); a.href = '/#gtest'; a.style.textDecoration = 'none'; a.style.color = 'inherit'; r.appendChild(a); }
