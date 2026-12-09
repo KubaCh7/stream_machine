@@ -466,6 +466,11 @@
     .wapps { flex: none; overflow: visible; }
     .wpages { width: auto; padding-left: 0; box-shadow: none; } .wpgrid { grid-template-columns: repeat(4, 1fr); overflow: visible; }
   }
+  /* Telefon ~360 px wysokosci (np. Redmi 9C): ciasniejsze odstepy pod widzetami, zeby 2 rzedy apek byly wieksze */
+  @media (orientation: landscape) and (max-height: 400px) {
+    main.wdeck { gap: 10px; } .wbottom { padding-bottom: 3px; } .wsec { margin-bottom: 2px; }
+    .wgrid { row-gap: 2px; } .wdeck .k-app { gap: 1px; } .wdeck .k-app .lbl { line-height: 13px; }
+  }
   /* Niski ekran (np. pasek Chrome): widzety troche nizsze */
   @media (orientation: landscape) and (max-height: 330px) {
     .wtop { height: 140px; } .wcard { padding: 10px 14px 11px; gap: 6px; }
@@ -1139,12 +1144,14 @@ function layout() {
   // Ikony dopasowane tak, zeby dwa rzedy aplikacji miescily sie cale (bez ucietego dolu)
   if (land) {
     // najwieksze ikony, przy ktorych wszystkie apki mieszcza sie w calosci (najwyzej 2 rzedy na ekranie)
-    const h = bottom.clientHeight - 8, w = apps.clientWidth - 4, n = grid.children.length;
-    let ai = 36, cols = Math.floor(w / (ai + 22));
-    for (let s = 58; s >= 34; s -= 2) {
-      const c = Math.floor(w / (s + 22)), rows = Math.ceil(n / c), need = 22 + rows * (s + 18) + (rows - 1) * 4;
-      if (rows <= 2 && need <= h) { ai = s; cols = rows === 2 ? Math.ceil(n / 2) : c; break; }   // 2 rzedy rowno: np. 5 + 4
-    }
+    // miejsce od gory siatki do dolu sekcji; oh = to, co kafelek ma poza ikona (podpis + odstep)
+    const t0 = grid.children[0], gs = getComputedStyle(grid), bs = getComputedStyle(bottom);
+    const h = bottom.getBoundingClientRect().bottom - parseFloat(bs.paddingBottom) - grid.getBoundingClientRect().top - 2;
+    const w = apps.clientWidth - 4, n = grid.children.length;
+    const oh = t0 ? t0.offsetHeight - t0.querySelector('.ico').offsetHeight : 18;
+    // zawsze 2 rowne rzedy (np. 4 + 4), ikony tak duze, jak pozwala wysokosc i szerokosc
+    const rows = n > 4 ? 2 : 1, cols = Math.ceil(n / rows);
+    const ai = Math.max(34, Math.min(66, Math.floor((h - (rows - 1) * parseFloat(gs.rowGap || 0)) / rows - oh), Math.floor(w / cols) - 22));
     deck.style.setProperty('--ai', ai + 'px');
     grid.style.setProperty('--acols', Math.max(4, Math.min(12, cols)));
   } else { deck.style.removeProperty('--ai'); grid.style.setProperty('--acols', 4); }

@@ -35,8 +35,9 @@ public class MainActivity extends Activity {
         + "background:#0b0d12;color:#e5e7eb;font:18px sans-serif;text-align:center;line-height:1.5'><div>"
         + "Brak po&#322;&#261;czenia z komputerem.<br>W&#322;&#261;cz deck na komputerze i sprawd&#378; kabel.<br>"
         + "<small style='opacity:.6'>Pr&oacute;buj&#281; sam co 3 s</small><br>"
-        + "<button onclick=\"location.href='" + "http://localhost:8080/" + "'\" style='margin-top:18px;padding:12px 26px;border:0;"
+        + "<button onclick=\"this.textContent='&#321;&#261;cz&#281;...';this.disabled=true;location.href='deck://retry'\" style='margin-top:18px;padding:12px 26px;border:0;"
         + "border-radius:999px;background:#e5e7eb;color:#0b0d12;font:600 17px sans-serif'>Pon&oacute;w pr&oacute;b&#281;</button>"
+        + "<br><small style='opacity:.45;font-size:13px'>%ERR%</small>"
         + "</div></body></html>";
 
     private WebView web;
@@ -86,19 +87,20 @@ public class MainActivity extends Activity {
                 Uri u = Uri.parse(url);
                 if (ours(u)) return false;
                 if ("deck".equals(u.getScheme()) && "claude-app".equals(u.getHost())) { openClaudeApp(); return true; }
+                if ("deck".equals(u.getScheme()) && "retry".equals(u.getHost())) { handler.removeCallbacks(retry); handler.postDelayed(retry, 300); return true; }
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
                 return true;
             }
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
-                if (req.isForMainFrame()) showOffline();
+                if (req.isForMainFrame()) showOffline(String.valueOf(err.getDescription()));
             }
 
             @Override
             @SuppressWarnings("deprecation")
             public void onReceivedError(WebView view, int code, String desc, String url) {
-                showOffline();
+                showOffline(desc);
             }
         });
 
@@ -139,8 +141,9 @@ public class MainActivity extends Activity {
         return "localhost".equals(h) || "127.0.0.1".equals(h);
     }
 
-    private void showOffline() {
-        web.loadDataWithBaseURL(null, OFFLINE, "text/html", "utf-8", null);
+    private void showOffline(String why) {
+        String w = why == null ? "" : why.replaceAll("[^A-Za-z0-9_:. -]", "");
+        web.loadDataWithBaseURL(null, OFFLINE.replace("%ERR%", w), "text/html", "utf-8", null);
         handler.removeCallbacks(retry);
         handler.postDelayed(retry, 3000);
     }
