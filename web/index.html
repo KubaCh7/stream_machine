@@ -1313,7 +1313,7 @@ async function fixState(name) {
   try { const d = await (await fetch(`/state/${name}/toggle`, { method: 'POST' })).json(); applyState(d.state); } catch (e) {}
 }
 
-function flash(el) { el.classList.add('fire'); setTimeout(() => el.classList.remove('fire'), 160); }
+function flash(el) { el.classList.remove('fire'); void el.offsetWidth; el.classList.add('fire'); clearTimeout(el._fire); el._fire = setTimeout(() => el.classList.remove('fire'), 260); }
 // quiet: kolejne powtorzenie przytrzymanego przycisku (bez blysku i wibracji)
 async function press(i, el, b, quiet) {
   if (!quiet) buzz(14);
@@ -1323,12 +1323,18 @@ async function press(i, el, b, quiet) {
   if (fx && cfg.flash !== false && !b.state) flash(el);
   if (fx) { if (el.classList.contains('k-app')) replay(el, 'launch', 650); else if (el.classList.contains('k-circ') || (el.classList.contains('k-pill') && !b.state)) replay(el, 'pop', 520); }
   if (String(b.icon) === 'play_pause' && NOW) { NOW.playing = !NOW.playing; nowAt = performance.now(); playHold = performance.now() + 4000; renderPlayIcon(); }
-  let ok = false;
+  let ok = false, why = 'brak po\u0142\u0105czenia z komputerem';
   try {
     const r = await fetch('/press/' + i, { method: 'POST' }); ok = r.ok;
-    if (ok) { const d = await r.json(); if (d.state) applyState(d.state); }
+    const d = await r.json().catch(() => ({}));
+    if (ok) { if (d.state) applyState(d.state); } else why = (d.error || ('b\u0142\u0105d ' + r.status));
   } catch (e) { load(); }
-  if (!ok) { el.classList.add('err'); setTimeout(() => el.classList.remove('err'), 160); return false; }
+  if (!ok) {
+    el.classList.remove('fire'); el.classList.add('err'); setTimeout(() => el.classList.remove('err'), 600);
+    const t = document.createElement('b'); t.textContent = String(why).slice(0, 120);
+    showToast('Komputer nie wykona\u0142: ' + t.outerHTML, 4000);
+    return false;
+  }
   showLast(b, i);
   // Odciszenie: przyciski, ktorych stan wlasnie zgasl (np. wylaczenie deafenu odcisza tez mikrofon)
   const off = Object.keys(before).filter(k => before[k] && !state[k]);

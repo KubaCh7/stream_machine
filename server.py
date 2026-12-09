@@ -548,6 +548,12 @@ def _w_tle(fn):
         _KOLEJKA = queue.Queue()
 
         def robotnik():
+            if WIN:
+                try:
+                    import ctypes
+                    ctypes.windll.ole32.CoInitialize(None)   # os.startfile / skroty potrzebuja COM w tym watku
+                except Exception:
+                    pass
             while True:
                 f = _KOLEJKA.get()
                 try:
@@ -1262,8 +1268,8 @@ class Handler(BaseHTTPRequestHandler):
                 if buttons[i].get("action") == "key" and buttons[i].get("keys") in (["vol_up"], ["vol_down"])                         and load_config().get("volume_target") == "spotify":
                     suwak_glosnosci(step=5 if buttons[i]["keys"] == ["vol_up"] else -5)
                     return self.send(200, json.dumps({"ok": True, "state": current_state(fresh=True)}))
-                if not buttons[i].get("state") and buttons[i].get("action") in ("key", "open", "url", "cmd", "discord"):
-                    # Zwykla akcja bez stanu: telefon nie czeka, az komputer ja wykona (na Macu AppleScript trwa)
+                if MAC and not buttons[i].get("state") and buttons[i].get("action") in ("key", "open", "url", "cmd", "discord"):
+                    # Mac: zwykla akcja bez stanu w tle (AppleScript trwa). Windows robi ja od razu i zglasza blad telefonowi.
                     _w_tle(lambda: run_button(buttons[i]))
                     return self.send(200, json.dumps({"ok": True, "state": current_state()}))
                 run_button(buttons[i])
