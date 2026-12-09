@@ -1761,10 +1761,13 @@ function GestureEngine(emit, aspect, sens) {
   }
   let tdir = 0;
   function thumb(L) {                              // kciuk odstawiony w bok: +1 w prawo, -1 w lewo, 0 = nie
-    const r = d3(L[4], L[9]) / d3(L[0], L[9]);
-    fs.t = fs.t === 'ext' ? (r < 0.75 ? 'curl' : 'ext') : (r > 0.9 ? 'ext' : 'curl');
-    const vx = L[4].x - L[2].x, vy = L[4].y - L[2].y;
-    tdir = fs.t === 'ext' && Math.abs(vx) > 0.8 * Math.abs(vy) ? Math.sign(vx) : 0;
+    const P = d3(L[0], L[9]);
+    // wyprostowany = czubek daleko od kostki palca wskazujacego (schowany kciuk lezy na palcach, blisko niej)
+    const r = Math.max(d3(L[4], L[5]), d3(L[4], L[2]) * 0.9) / P;
+    fs.t = fs.t === 'ext' ? (r < 0.42 ? 'curl' : 'ext') : (r > 0.55 ? 'ext' : 'curl');
+    // kierunek: gdzie jest czubek kciuka wzgledem srodka kostek (moze byc skosnie w gore, byle wyraznie w bok)
+    const mx = (L[5].x + L[9].x + L[13].x + L[17].x) / 4, off = (L[4].x - mx) / P;
+    tdir = fs.t === 'ext' && Math.abs(off) > 0.3 ? Math.sign(off) : 0;
     return tdir !== 0;
   }
   function classify(L) {
@@ -1804,22 +1807,24 @@ function GestureEngine(emit, aspect, sens) {
     while (rot.acc >= R.step) { rot.acc -= R.step; emit('vol_up'); }
     while (rot.acc <= -R.step) { rot.acc += R.step; emit('vol_down'); }
   }
-  function swipe(t, dir0) {
-    const S = C.swipe, b = buf; if (b.length < 2) return false;
-    let i0 = 0;                                    // poczatek ruchu: ostatnia wolna klatka
-    for (let i = b.length - 2; i > 0; i--) {
-      const v = Math.hypot(b[i].x - b[i - 1].x, b[i].y - b[i - 1].y) / b[i].P / Math.max(.001, (b[i].t - b[i - 1].t) / 1000);
-      if (v < 0.5) { i0 = i; break; }
-    }
-    const s = b[i0], e = b[b.length - 1], dur = e.t - s.t;
-    if (dur <= 0 || dur > Math.max(S.maxDur, 5 * dtE)) return false;
+  function swipe(t, dir0, open) {
+    const S = C.swipe, e = buf[buf.length - 1];
+    const b = buf.filter(q => e.t - q.t <= Math.max(S.maxDur, 5 * dtE)); if (b.length < 2) return false;
+    // poczatek ruchu = punkt najdalej "z tylu" (dla ruchu w prawo: najbardziej z lewej) w ostatniej ~1 s.
+    // Odporne na drgania dloni, w przeciwienstwie do szukania chwili bezruchu.
+    let i0 = 0;
+    if (dir0) { for (let i = 1; i < b.length - 1; i++) if ((b[i].x - b[i0].x) * dir0 < 0) i0 = i; }
+    else { for (let i = 1; i < b.length - 1; i++) if (Math.abs(e.x - b[i].x) > Math.abs(e.x - b[i0].x)) i0 = i; }
+    const s = b[i0], dur = e.t - s.t;
+    if (dur <= 0) return false;
     const gap = Math.max(700, 3 * dtE);   // dlon zgubiona na chwile w szybkim ruchu: ruch dalej sie liczy
     for (let i = i0 + 1; i < b.length; i++) if (b[i].t - b[i - 1].t > gap) return false;
+    const mm = open ? 1.4 : 1;                     // otwarta dlon: dluzszy ruch (mniej przypadkow)
     const Pm = (s.P + e.P) / 2, dx = (e.x - s.x) / Pm, dy = (e.y - s.y) / Pm;
     let path = 0; for (let i = i0 + 1; i < b.length; i++) path += Math.hypot(b[i].x - b[i - 1].x, b[i].y - b[i - 1].y) / Pm;
-    if (Math.abs(dx) < S.minDx || Math.abs(dx) / (dur / 1000) < S.minSpeed) return false;
+    if (Math.abs(dx) < S.minDx * mm || Math.abs(dx) / (dur / 1000) < S.minSpeed * mm) return false;
     if (Math.abs(dx) < S.dom * Math.abs(dy) || Math.hypot(dx, dy) / Math.max(path, 1e-6) < S.lin) return false;
-    if (Math.sign(dx) !== dir0) return false;      // ruch w strone, w ktora pokazuje kciuk (powrot reki sie nie liczy)
+    if (dir0 && Math.sign(dx) !== dir0) return false;   // ruch w strone, w ktora pokazuje kciuk (powrot reki sie nie liczy)
     const dir = dx > 0 ? 'right' : 'left';
     if (lockDir && dir !== lockDir && t < lockUntil) return false;
     emit(dir === 'right' ? 'next' : 'prev');
@@ -1862,8 +1867,10 @@ function GestureEngine(emit, aspect, sens) {
     if (p === 'THUMB') { thumbAt = t; thumbDir = tdir; }
     if (p === 'POINT') pointAt = t;
     if (p === 'FIST' || p === 'THUMB') fistAt = t;   // kciuk przy piesci bywa troche odstawiony
-    this.dbg.raw = p; this.dbg.pose = pose;
+    this.dbg.raw = p; this.dbg.pose = pose; this.dbg.tdir = tdir;
     const c = { x: (L[0].x + L[5].x + L[9].x + L[17].x) / 4, y: (L[0].y + L[5].y + L[9].y + L[17].y) / 4 };
+    const pv = buf[buf.length - 1], ks = Math.min(1, 0.55 * dtE / 33 + 0.25);   // lekkie wygladzenie drgan
+    if (pv) { c.x = pv.x + (c.x - pv.x) * ks; c.y = pv.y + (c.y - pv.y) * ks; }
     buf.push({ t, x: c.x, y: c.y, P }); buf = buf.filter(q => t - q.t <= Math.max(C.swipe.win, 6 * dtE));
     since = since == null ? t : since;
     if (t - since < C.arm) return true;
@@ -1875,6 +1882,8 @@ function GestureEngine(emit, aspect, sens) {
     if (!armedSwipe && sp < 0.8) armedSwipe = true;
     // kciuk w bok teraz albo przed chwila (rozmazana klatka w ruchu)
     if (armedSwipe && t - thumbAt < C.swipe.thumbMem && thumbDir && swipe(t, thumbDir)) return true;
+    // zapas: machniecie otwarta dlonia (kierunek = ruch; powrot reki blokuje oppLock)
+    if (armedSwipe && (pose === 'OPEN' || p === 'OPEN') && swipe(t, 0, true)) return true;
     if (t - fistAt < C.fist.mem && fistUpDown(t)) return true;
     if (pose === 'VICTORY' && sp < 1.5) {
       if (holdT == null) holdT = t;
@@ -2043,7 +2052,7 @@ const gtest = mk('div'); gtest.id = 'gtest'; document.body.appendChild(gtest);
 gtest.innerHTML = '<div class="gt-cam"><div class="gt-view"><canvas></canvas></div><div class="gt-big"></div></div><div class="gt-side"><h2>Test gestów</h2><dl></dl>'
   + '<div class="gt-err"></div><div class="gt-row">Czułość: <span class="gt-sens"></span></div><div class="gt-row">Liczy: <span class="gt-del"></span></div>'
   + '<div class="gt-row"><button class="gt-on"></button><button class="gt-close">Zamknij</button></div>'
-  + '<div class="gt-help">Dłoń 30-60 cm od przedniej kamery, dobre światło. Pięść z kciukiem w prawo i płynny ruch w prawo = następny (kciuk w lewo, ruch w lewo = poprzedni). '
+  + '<div class="gt-help">Dłoń 30-60 cm od przedniej kamery, dobre światło. Pięść z kciukiem w prawo i ruch w prawo = następny (kciuk w lewo, ruch w lewo = poprzedni); zapas: machnięcie otwartą dłonią. '
   + 'Kółko palcem wskazującym: zgodnie z zegarem głośniej, przeciwnie ciszej. Dwa palce (V) przytrzymane = pauza/graj. Pięść w górę i w dół = apka/strona z ustawień. W teście gesty tylko się pokazują, nic nie wysyłają.</div></div>';
 const gtCan = gtest.querySelector('canvas'), gtCtx = gtCan.getContext('2d'), gtBig = gtest.querySelector('.gt-big');
 const gtDl = gtest.querySelector('dl'), gtErr = gtest.querySelector('.gt-err'), gtOn = gtest.querySelector('.gt-on'), gtSens = gtest.querySelector('.gt-sens');
@@ -2077,7 +2086,7 @@ function gtRender() {
   const cam = GSTATE.cam === 'działa' ? ok('działa' + (GSTATE.fps ? ' (' + Math.round(GSTATE.fps) + ' kl/s)' : '')) : /błąd|brak/.test(GSTATE.cam) ? bad(GSTATE.cam) : GSTATE.cam;
   const mod = /gotowy/.test(GSTATE.model) ? ok(GSTATE.model) : /błąd/.test(GSTATE.model) ? bad(GSTATE.model) : GSTATE.model;
   const why = e ? (e.why === 'ok' ? ok('widzę dłoń') : e.why === 'brak dłoni' ? 'nie widzę dłoni' : bad(e.why)) : '-';
-  const rows = [['Kamera', cam], ['Model dłoni', mod], ['Dłoń', why], ['Układ', e && e.why === 'ok' ? POSE_PL[e.raw] || e.raw : '-'],
+  const rows = [['Kamera', cam], ['Model dłoni', mod], ['Dłoń', why], ['Układ', e && e.why === 'ok' ? (POSE_PL[e.raw] || e.raw) + (e.raw === 'THUMB' ? (e.tdir > 0 ? ' → w prawo' : ' ← w lewo') : '') : '-'],
     ['Analiza/s', e ? (e.fps < 5 ? bad(e.fps + ' (wolno: wybierz Liczy: Komputer)') : e.fps) : '-'], ['Ostatni gest', gtLast ? ok(gtLast) : '-']];
   gtDl.innerHTML = rows.map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join('');
   gtErr.textContent = GSTATE.err || '';
