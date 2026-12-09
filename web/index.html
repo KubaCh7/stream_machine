@@ -675,6 +675,12 @@
   #cview .cvd { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--w-green, #30d158); vertical-align: 1px; }
   #cview .cvd.working { background: #d97757; animation: deck-blink 1.4s ease-in-out infinite; }
   #cview .cvd.permission { background: #d97757; animation: deck-blink .9s ease-in-out infinite; }
+  /* Tryb lekki (slabe telefony): bez cieni, rozmyc i animacji - GPU ma mniej do rysowania */
+  :root.lite *, :root.lite *::before, :root.lite *::after { transition: none !important; animation: none !important; box-shadow: none !important; will-change: auto !important; }
+  :root.lite .wcard, :root.lite .k-app .ico, :root.lite #cview .m.claude { outline: 1px solid rgba(127,127,135,.2); outline-offset: -1px; }
+  :root.lite #player .pbg { display: none; }
+  :root.lite #player { background: #1a1b1f; }
+  :root.lite #player .pimg, :root.lite #player.paused .pimg { transform: none; }
   /* Gesty z kamery: kropka "kamera wlaczona" i dymek z rozpoznanym ruchem */
   #gdot { position: fixed; left: 10px; bottom: 10px; z-index: 35; width: 8px; height: 8px; border-radius: 50%; background: var(--w-green); opacity: .55; display: none; }
   #gdot.on { display: block; transition: transform .2s, opacity .2s, background .2s; }
@@ -1039,7 +1045,8 @@ function tickNow() {
   sk.value = Math.round(pos); sk.style.setProperty('--p', (pos / NOW.dur * 100) + '%');
   document.getElementById('npPos').textContent = fmt(pos);
 }
-setInterval(tickNow, 500);
+let tickN = 0;
+setInterval(() => { if (!LITE || (++tickN & 1)) tickNow(); }, 500);   // w trybie lekkim pasek co 1 s
 function fitToggles(grid) {
   const cut = () => [...grid.querySelectorAll('.lbl, .sub')].some(e => e.offsetWidth && e.scrollWidth > e.clientWidth + 1);
   grid.classList.remove('tight', 'stack');
@@ -1047,8 +1054,16 @@ function fitToggles(grid) {
   grid.classList.add('tight'); if (!cut()) return;
   grid.classList.add('stack');
 }
+// Tryb lekki: ustawienie albo sam na telefonach z mala pamiecia (Redmi 9C i podobne)
+let LITE = false;
+function applyLite() {
+  const m = cfg && cfg.lite || 'auto';
+  LITE = m === 'on' || (m === 'auto' && (navigator.deviceMemory || 8) <= 2);
+  document.documentElement.classList.toggle('lite', LITE);
+}
 function layout() {
   if (!cfg) return;
+  applyLite();
   // Rozmiar calego decka (Ustawienia -> Wyglad -> Rozmiar), np. 130% na malym telefonie
   const z = Math.max(60, Math.min(160, +cfg.ui_scale || 100)) / 100;
   const app = document.getElementById('app');
@@ -1816,7 +1831,7 @@ async function gestures(on) {
     }
     if (seen !== hand) { hand = seen; gdot.className = hand ? 'on hand' : 'on'; }
     // Bez dloni 5 klatek/s (oszczednie), z dlonia 12-15/s (plynne sledzenie)
-    timer = setTimeout(tick, hand ? 66 : 200);
+    timer = setTimeout(tick, hand ? (LITE ? 100 : 66) : (LITE ? 400 : 200));   // slaby telefon: rzadziej
   };
   gdot.className = 'on';
   tick();
