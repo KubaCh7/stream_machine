@@ -770,8 +770,8 @@ function vDeck(data) {
     capRow('Rzędy aplikacji na ekranie', 'Resztę widać po przewinięciu decka w dół'), rowsSeg,
     capRow('Rozmiar', 'Powiększa cały deck na telefonie. Na małym ekranie daj 115% albo 130%'),
     segRow([[85, '85%'], [100, '100%'], [115, '115%'], [130, '130%'], [150, '150%']], OPTIONS.ui_scale || 100, v => setOption('ui_scale', v), 'Rozmiar'),
-    capRow('Tryb lekki', 'Dla słabych telefonów (np. Redmi 9C): bez cieni, rozmyć i animacji, żeby nic nie zacinało. Auto włącza go sam na telefonach z małą pamięcią'),
-    segRow([['auto', 'Auto'], ['on', 'Włączony'], ['off', 'Wyłączony']], OPTIONS.lite || 'auto', v => setOption('lite', v), 'Tryb lekki'));
+    capRow('Tryb lekki', 'Tylko gdy telefon naprawdę nie wyrabia: bez cieni, rozmyć i animacji (deck wygląda wtedy płasko)'),
+    segRow([['off', 'Wyłączony'], ['on', 'Włączony']], OPTIONS.lite === 'on' ? 'on' : 'off', v => setOption('lite', v), 'Tryb lekki'));
   const volSec = section('Muzyka i głośność',
     capRow('Widżet muzyki pokazuje', 'Tylko Spotify: bez filmów z YouTube i innych stron. Play i Następny też sterują wtedy Spotify'),
     segRow([['spotify', 'Tylko Spotify'], ['wszystko', 'Wszystko, co gra']], OPTIONS.now_source || 'spotify', v => setOption('now_source', v), 'Widżet muzyki pokazuje'),

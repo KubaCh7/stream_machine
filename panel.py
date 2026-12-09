@@ -150,7 +150,7 @@ def opcje(cfg):
             "app_rows": cfg.get("app_rows", 1),
             "columns_landscape": cfg.get("columns_landscape", 5), "columns_portrait": cfg.get("columns_portrait", 3),
             "volume_target": cfg.get("volume_target", "spotify"), "now_source": cfg.get("now_source", "spotify"),
-            "ui_scale": cfg.get("ui_scale", 100), "lite": cfg.get("lite", "auto"), "spotify_client_id": cfg.get("spotify_client_id", ""),
+            "ui_scale": cfg.get("ui_scale", 100), "lite": cfg.get("lite", "off"), "spotify_client_id": cfg.get("spotify_client_id", ""),
             "spotify_connected": spotify_api.connected(), "port": cfg.get("port", 8080),
             "auto_update": cfg.get("auto_update", True), "gestures": cfg.get("gestures", False),
             "gesture_volume": cfg.get("gesture_volume", "spotify"), "vibrate": cfg.get("vibrate", True)}
@@ -219,7 +219,7 @@ def post(path, body):
                     cfg["spotify_client_id"] = cid.strip()
                 if body.get("spotify_disconnect") is True:
                     spotify_api.disconnect()
-                if body.get("lite") in ("auto", "on", "off"):
+                if body.get("lite") in ("on", "off"):
                     cfg["lite"] = body["lite"]
                 s = body.get("ui_scale")   # rozmiar calego decka na telefonie, w procentach
                 if isinstance(s, int) and not isinstance(s, bool) and 60 <= s <= 160:

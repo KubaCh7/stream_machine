@@ -1054,11 +1054,10 @@ function fitToggles(grid) {
   grid.classList.add('tight'); if (!cut()) return;
   grid.classList.add('stack');
 }
-// Tryb lekki: ustawienie albo sam na telefonach z mala pamiecia (Redmi 9C i podobne)
+// Tryb lekki: tylko gdy wlaczony w ustawieniach (domyslnie deck wyglada wszedzie tak samo)
 let LITE = false;
 function applyLite() {
-  const m = cfg && cfg.lite || 'auto';
-  LITE = m === 'on' || (m === 'auto' && (navigator.deviceMemory || 8) <= 2);
+  LITE = !!cfg && cfg.lite === 'on';
   document.documentElement.classList.toggle('lite', LITE);
 }
 function layout() {
