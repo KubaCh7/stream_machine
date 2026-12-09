@@ -1722,7 +1722,7 @@ async function handModel(cpu) {
     const mp = await import('/mp/vision_bundle.mjs');
     const files = await mp.FilesetResolver.forVisionTasks('/mp');
     const opt = d => ({ baseOptions: { modelAssetPath: '/mp/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 1,
-      minHandDetectionConfidence: 0.65, minHandPresenceConfidence: 0.65, minTrackingConfidence: 0.5 });
+      minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.3 });   // nizej = nie gubi dloni w ruchu
     if (!cpu) try { HL = await mp.HandLandmarker.createFromOptions(files, opt('GPU')); HLdel = 'GPU'; } catch (e) {}
     if (!HL) { HL = await mp.HandLandmarker.createFromOptions(files, opt('CPU')); HLdel = 'CPU'; }
     return HL;
@@ -1739,9 +1739,9 @@ function GestureEngine(emit, aspect, sens) {
     swipe: { win: 1400, maxDur: H ? 1400 : Lo ? 900 : 1200, minDx: H ? 0.6 : Lo ? 1.2 : 0.8, minSpeed: H ? 0.7 : Lo ? 1.6 : 1.0,
       dom: H ? 1.3 : Lo ? 2.2 : 1.5, lin: H ? 0.6 : Lo ? 0.8 : 0.7, cool: 700, oppLock: 1500, thumbMem: 700 },
     // kolko: kierunek ruchu czubka palca musi sie obrocic o "engage" stopni w czasie "within"; potem krok co "step" stopni
-    rot: { engage: H ? 220 : Lo ? 320 : 270, within: H ? 5000 : 4000, step: H ? 35 : Lo ? 60 : 45, minStep: 0.035, maxTurn: 110,
-      cons: H ? 0.55 : Lo ? 0.75 : 0.65, idle: 800, mem: 500 },
-    hold: H ? 400 : Lo ? 800 : 600, holdCool: 1500, gone: 350 };
+    rot: { engage: H ? 220 : Lo ? 320 : 270, within: H ? 5000 : 4000, step: H ? 35 : Lo ? 60 : 45, minStep: 0.035, maxTurn: 150,
+      cons: H ? 0.55 : Lo ? 0.75 : 0.65, idle: 900, mem: 700 },
+    hold: H ? 400 : Lo ? 800 : 600, holdCool: 1500, gone: 700 };
   let dtE = 33, lt = 0;
   const slow = () => dtE > 180;
   this.dbg = { pose: 'NONE', raw: 'NONE', P: 0, why: 'brak dłoni', fps: 0 };
@@ -1780,7 +1780,7 @@ function GestureEngine(emit, aspect, sens) {
   function rotation(t, L, P) {
     const R = C.rot, f = L[8];
     if (!tip) { tip = { x: f.x, y: f.y, ax: f.x, ay: f.y, h: null }; return; }
-    tip.x += (f.x - tip.x) * 0.6; tip.y += (f.y - tip.y) * 0.6;          // lekkie wygladzenie drgan
+    const k = Math.min(1, 0.6 * dtE / 33 + 0.2); tip.x += (f.x - tip.x) * k; tip.y += (f.y - tip.y) * k;   // wygladzenie drgan (mniejsze, gdy klatek malo)
     const dx = tip.x - tip.ax, dy = tip.y - tip.ay;
     if (Math.hypot(dx, dy) < R.minStep * P) return;                       // za maly ruch: czekamy, az palec sie przesunie
     tip.ax = tip.x; tip.ay = tip.y;
@@ -1803,7 +1803,7 @@ function GestureEngine(emit, aspect, sens) {
     while (rot.acc <= -R.step) { rot.acc += R.step; emit('vol_down'); }
   }
   function swipe(t, dir0) {
-    const S = C.swipe, b = buf; if (b.length < (slow() ? 2 : 3)) return false;
+    const S = C.swipe, b = buf; if (b.length < 2) return false;
     let i0 = 0;                                    // poczatek ruchu: ostatnia wolna klatka
     for (let i = b.length - 2; i > 0; i--) {
       const v = Math.hypot(b[i].x - b[i - 1].x, b[i].y - b[i - 1].y) / b[i].P / Math.max(.001, (b[i].t - b[i - 1].t) / 1000);
@@ -1811,12 +1811,12 @@ function GestureEngine(emit, aspect, sens) {
     }
     const s = b[i0], e = b[b.length - 1], dur = e.t - s.t;
     if (dur <= 0 || dur > Math.max(S.maxDur, 5 * dtE)) return false;
-    const gap = Math.max(350, 2.6 * dtE);
+    const gap = Math.max(700, 3 * dtE);   // dlon zgubiona na chwile w szybkim ruchu: ruch dalej sie liczy
     for (let i = i0 + 1; i < b.length; i++) if (b[i].t - b[i - 1].t > gap) return false;
     const Pm = (s.P + e.P) / 2, dx = (e.x - s.x) / Pm, dy = (e.y - s.y) / Pm;
     let path = 0; for (let i = i0 + 1; i < b.length; i++) path += Math.hypot(b[i].x - b[i - 1].x, b[i].y - b[i - 1].y) / Pm;
     if (Math.abs(dx) < S.minDx || Math.abs(dx) / (dur / 1000) < S.minSpeed) return false;
-    if (Math.abs(dx) < S.dom * Math.abs(dy) || Math.hypot(dx, dy) / path < S.lin) return false;
+    if (Math.abs(dx) < S.dom * Math.abs(dy) || Math.hypot(dx, dy) / Math.max(path, 1e-6) < S.lin) return false;
     if (Math.sign(dx) !== dir0) return false;      // ruch w strone, w ktora pokazuje kciuk (powrot reki sie nie liczy)
     const dir = dx > 0 ? 'right' : 'left';
     if (lockDir && dir !== lockDir && t < lockUntil) return false;
@@ -1831,13 +1831,14 @@ function GestureEngine(emit, aspect, sens) {
     if (!raw) { this.dbg.why = 'brak dłoni'; this.dbg.P = 0; if (t - seenAt > Math.max(C.gone, 2.5 * dtE)) lost(); return false; }
     const L = raw.map(p => ({ x: (1 - p.x) * aspect, y: p.y, z: (p.z || 0) * aspect }));   // lustro: Twoje "w prawo" to w prawo
     const P = d(L[0], L[9]);
-    const inside = raw.every(p => p.x > C.edge && p.x < 1 - C.edge && p.y > C.edge && p.y < 1 - C.edge);
+    // w kadrze musi byc dlon (nadgarstek i kostki); palce moga na chwile wyjechac za krawedz w szybkim ruchu
+    const inside = [0, 5, 9, 13, 17].every(k => raw[k].x > C.edge && raw[k].x < 1 - C.edge && raw[k].y > C.edge && raw[k].y < 1 - C.edge);
     this.dbg.P = P;
     this.dbg.why = P < C.minP ? 'za daleko: przysuń dłoń' : P > C.maxP ? 'za blisko: odsuń dłoń' : !inside ? 'dłoń wychodzi poza kadr' : 'ok';
     if (P < C.minP || P > C.maxP || !inside) { if (t - seenAt > Math.max(C.gone, 2.5 * dtE)) lost(); return false; }
     seenAt = t;
     const last = buf[buf.length - 1];
-    if (last && Math.abs(P - last.P) / last.P > 0.4) buf = [];
+    if (last && Math.abs(P - last.P) / last.P > 0.5) buf = [];
     const p = classify(L);
     if (p === rawPose) poseN++; else { rawPose = p; poseN = 1; }
     if (poseN >= C.confirm) pose = p;
@@ -1914,10 +1915,13 @@ async function gestures(on) {
     const mp = pc ? Promise.resolve(null) : handModel();
     if (firstTime) setTimeout(() => { if (!HL && !me.dead) showToast('Gesty: ładuję model dłoni (za pierwszym razem komputer pobiera ok. 23 MB)…', 6000); }, 1500);
     mp.then(() => { GSTATE.model = pc ? 'gotowy (komputer)' : 'gotowy (' + HLdel + ')'; }, () => {});
-    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 30 } }, audio: false }); }
-    catch (e) {   // stary WebView nie zna czesci ograniczen: druga proba z samym "przednia kamera"
-      if (e && /NotAllowed|Security/.test(e.name || '')) throw e;
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    // Kamera: co najmniej 24 kl/s = krotsze naswietlanie, mniej rozmazana dlon w szybkim ruchu (w ciemnym pokoju kamera sama schodzi do 15).
+    // Jak telefon nie umie, kolejne proby z luzniejszymi wymaganiami.
+    const tries = [{ facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { min: 24, ideal: 30 } },
+      { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, { facingMode: 'user' }];
+    for (let k = 0; k < tries.length && !stream; k++) {
+      try { stream = await navigator.mediaDevices.getUserMedia({ video: tries[k], audio: false }); }
+      catch (e) { if ((e && /NotAllowed|Security/.test(e.name || '')) || k === tries.length - 1) throw e; }
     }
     GSTATE.cam = 'działa';
     model = await mp;
@@ -1943,7 +1947,7 @@ async function gestures(on) {
       const now = performance.now();
       if (!hand && !GTEST && now - lastSent < (LITE ? 200 : 100)) return;   // bez dloni 10/s, z dlonia ile wejdzie
       lastSent = now; lastVT = v.currentTime;
-      cv.width = 256; cv.height = Math.round(256 * v.videoHeight / v.videoWidth);
+      cv.width = 320; cv.height = Math.round(320 * v.videoHeight / v.videoWidth);
       cx.drawImage(v, 0, 0, cv.width, cv.height);
       inflight++;
       const done = () => { inflight--; };
@@ -1963,7 +1967,7 @@ async function gestures(on) {
             if (seen !== hand) { hand = seen; gdot.className = hand ? 'on hand' : 'on'; }
           })
           .catch(() => { done(); if (++pcFails > 15 && !me.dead) { gPcBroken = true; gRestart(); } });
-      }, 'image/jpeg', 0.7);
+      }, 'image/jpeg', 0.8);
     };
     gdot.className = 'on';
     timer = setInterval(send, 15);

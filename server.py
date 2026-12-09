@@ -301,8 +301,8 @@ def _gesty_pc_model(instaluj):
     try:
         opt = vision.HandLandmarkerOptions(base_options=BaseOptions(model_asset_path=str(plik)),
                                            running_mode=vision.RunningMode.VIDEO, num_hands=1,
-                                           min_hand_detection_confidence=0.65, min_hand_presence_confidence=0.65,
-                                           min_tracking_confidence=0.5)
+                                           min_hand_detection_confidence=0.5, min_hand_presence_confidence=0.5,
+                                           min_tracking_confidence=0.3)   # nizej = nie gubi rozmazanej dloni w szybkim ruchu
         _GPC["lm"] = vision.HandLandmarker.create_from_options(opt)
         _GPC.update(state="ready", msg="")
     except Exception as e:
