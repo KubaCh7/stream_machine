@@ -127,7 +127,7 @@
 
   /* Plotno: biale panele grup na tle; bez cieni */
   /* Gdy miejsca jest za malo (np. pasek adresu Chrome), przyciski da sie przewinac zamiast sie zgniatac */
-  main { min-height: 0; display: flex; flex-direction: column; gap: var(--gap); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  main { min-height: 0; display: flex; flex-direction: column; gap: var(--gap); overflow-y: auto; overflow-x: hidden; overscroll-behavior: none; -webkit-overflow-scrolling: touch; }
   html, body { overscroll-behavior-y: none; }
   /* Bez paska przewijania z prawej (przewija sie palcem) */
   main { scrollbar-width: none; }
@@ -437,10 +437,11 @@
   .wbottom { flex: 1; min-height: 0; display: flex; gap: 14px; padding-bottom: 8px; }
   .wsec { margin: 0 0 5px 4px; font-size: 12.5px; font-weight: 600; color: var(--w-muted); height: 17px; line-height: 17px; }
   .wpages { width: 172px; flex: none; display: flex; flex-direction: column; padding-left: 14px; box-shadow: inset 1px 0 0 var(--w-line); } /* taste-skill-ignore: linia oddziela Aplikacje od Stron (prosba uzytkownika) */
-  .wpgrid { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 6px; align-content: start; overscroll-behavior: contain; padding: 2px 2px 4px; }
+  .wpgrid { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 6px; align-content: start; overscroll-behavior: none; padding: 2px 2px 4px; }
   .wpgrid::-webkit-scrollbar { display: none; width: 0; }
 
-  .wapps { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; padding: 2px 2px 4px; overscroll-behavior: contain; }
+  .wapps { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; padding: 2px 2px 4px; overscroll-behavior: none; }
+  .wapps.fits { overflow: hidden; } .wapps.fits .key { touch-action: none; }   /* wszystko widac: palec nie przewija, kazde stukniecie to klik */
   .wapps::-webkit-scrollbar { display: none; width: 0; height: 0; }
   .wgrid { display: grid; grid-template-columns: repeat(var(--acols, 9), minmax(0, 1fr)); gap: 4px 6px; }
   .wdeck .k-app { flex-direction: column; gap: 3px; padding: 0; }
@@ -860,8 +861,9 @@ function makeKey(b, i) {
       if (repeating) { el.classList.add('down'); await new Promise(r => setTimeout(r, 90)); }
     }
   };
-  let t0 = 0;
+  let t0 = 0, x0 = 0, y0 = 0, xl = 0, yl = 0;
   el.addEventListener('pointerdown', e => {
+    x0 = xl = e.clientX; y0 = yl = e.clientY;
     el.setPointerCapture(e.pointerId); el.classList.remove('fire', 'err'); el.classList.add('down'); held = false; t0 = Date.now();
     if (b.repeat && !b.state && !editable && !endtask) hold = setTimeout(repeatLoop, 380);
     if (b.state === 'mic' || b.state === 'deaf') hold = setTimeout(() => { held = true; el.classList.remove('down'); fixState(b.state); }, 650);
@@ -885,14 +887,19 @@ function makeKey(b, i) {
     armedAt = 0; clearTimeout(armTimer); el.classList.remove('armed'); l.textContent = b.label;
     press(i, el, b);
   };
-  el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) { const inn = inside(e); el.classList.toggle('down', inn && !held); if (!inn) cancelHold(); } });
+  el.addEventListener('pointermove', e => { xl = e.clientX; yl = e.clientY; if (el.hasPointerCapture(e.pointerId)) { const inn = inside(e); el.classList.toggle('down', inn && !held); if (!inn) cancelHold(); } });
   el.addEventListener('pointerup', e => {
     cancelHold();
     // Zakoncz: puszczenie po dluzszym przytrzymaniu (a przed 5 s) = anuluj, nie zamykaj aktywnej
     const go = !held && el.classList.contains('down') && inside(e) && !(endtask && Date.now() - t0 > 600);
     el.classList.remove('down'); if (go) activate();
   });
-  el.addEventListener('pointercancel', () => { cancelHold(); el.classList.remove('down'); });
+  // Android potrafi uznac stukniecie (lekko drgniety palec) za przewijanie i wyslac pointercancel.
+  // Krotki dotyk z malym ruchem to nadal klikniecie.
+  el.addEventListener('pointercancel', e => {
+    const tap = !held && el.classList.contains('down') && Date.now() - t0 < 500 && Math.hypot(xl - x0, yl - y0) < 14;
+    cancelHold(); el.classList.remove('down'); if (tap && !endtask) activate();
+  });
   el.addEventListener('click', e => { if (e.detail === 0) activate(); });
   el.addEventListener('contextmenu', e => e.preventDefault());   // dlugie przytrzymanie nie otwiera menu Chrome
   return el;
@@ -1154,6 +1161,7 @@ function layout() {
     const ai = Math.max(34, Math.min(66, Math.floor((h - (rows - 1) * parseFloat(gs.rowGap || 0)) / rows - oh), Math.floor(w / cols) - 22));
     deck.style.setProperty('--ai', ai + 'px');
     grid.style.setProperty('--acols', Math.max(4, Math.min(12, cols)));
+    apps.classList.toggle('fits', grid.offsetTop + grid.offsetHeight <= apps.clientHeight + 6);
   } else { deck.style.removeProperty('--ai'); grid.style.setProperty('--acols', 4); }
   // Pigulka Claude nad 4. aplikacja (srodek kafelka)
   const t4 = grid.children[Math.min(3, grid.children.length - 1)];
