@@ -1874,7 +1874,7 @@ async function gestures(on) {
     const mp = handModel();
     if (firstTime) setTimeout(() => { if (!HL && !me.dead) showToast('Gesty: ładuję model dłoni (za pierwszym razem komputer pobiera ok. 23 MB)…', 6000); }, 1500);
     mp.then(() => { GSTATE.model = 'gotowy (' + HLdel + ')'; }, () => {});
-    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { max: 15 } }, audio: false }); }
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 30 } }, audio: false }); }
     catch (e) {   // stary WebView nie zna czesci ograniczen: druga proba z samym "przednia kamera"
       if (e && /NotAllowed|Security/.test(e.name || '')) throw e;
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
@@ -1908,8 +1908,9 @@ async function gestures(on) {
     }
     if (GTEST) GTEST.frame(v, r, eng);
     if (seen !== hand) { hand = seen; gdot.className = hand ? 'on hand' : 'on'; }
-    // Bez dloni 5 klatek/s (oszczednie), z dlonia 12-15/s (plynne sledzenie)
-    timer = setTimeout(tick, hand ? (LITE ? 100 : 66) : (LITE ? 400 : 200));   // slaby telefon: rzadziej
+    // Z dlonia (i w tescie): kolejna klatka od razu po poprzedniej, tak szybko, jak telefon liczy.
+    // Bez dloni 10 klatek/s, zeby poczatek gestu nie umykal (tryb lekki: 5/s)
+    timer = setTimeout(tick, hand || GTEST ? 0 : (LITE ? 200 : 100));
   };
   gdot.className = 'on';
   tick();
