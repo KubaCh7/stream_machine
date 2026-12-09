@@ -1735,7 +1735,7 @@ function GestureEngine(emit, aspect, sens) {
   // Czulosc z ustawien: high = latwiej (slaby telefon, gorsze swiatlo), low = trudniej (mniej przypadkowych gestow)
   const H = sens === 'high', Lo = sens === 'low';
   const C = { minP: H ? 0.05 : 0.07, maxP: H ? 0.55 : 0.45, edge: H ? 0.005 : 0.02, confirm: H ? 2 : Lo ? 4 : 3, arm: H ? 150 : 300,
-    swipe: { win: 900, maxDur: H ? 950 : Lo ? 550 : 650, minDx: H ? 0.8 : Lo ? 1.5 : 1.2, minSpeed: H ? 2.2 : Lo ? 4.5 : 3.5,
+    swipe: { win: 1300, maxDur: H ? 1300 : Lo ? 800 : 1000, minDx: H ? 0.8 : Lo ? 1.5 : 1.1, minSpeed: H ? 0.9 : Lo ? 2.2 : 1.3,
       dom: H ? 1.5 : Lo ? 2.5 : 2, lin: H ? 0.65 : Lo ? 0.85 : 0.8, cool: 800, oppLock: 1600 },
     rot: { minR: 0.22, maxR: 2.2, engage: H ? 220 : Lo ? 360 : 300, within: H ? 2800 : 2200, step: H ? 45 : Lo ? 75 : 60, maxD: H ? 150 : 110, idle: H ? 900 : 600 },
     hold: H ? 400 : Lo ? 800 : 600, holdCool: 1500 };
@@ -1754,8 +1754,19 @@ function GestureEngine(emit, aspect, sens) {
     fs[k] = fs[k] === 'ext' ? (r < 1.1 ? 'curl' : 'ext') : (r > 1.25 ? 'ext' : 'curl');
     return fs[k] === 'ext';
   }
+  // Kciuk odstawiony w bok (jak w BMW: "kciuk w prawo i ruch w prawo" = nastepny). tdir: +1 w prawo, -1 w lewo, 0 = nie w bok
+  let tdir = 0;
+  function thumb(L) {
+    const P = d(L[0], L[9]), r = d(L[4], L[9]) / P;                  // czubek kciuka daleko od srodka dloni
+    fs.t = fs.t === 'ext' ? (r < 0.8 ? 'curl' : 'ext') : (r > 0.95 ? 'ext' : 'curl');
+    const vx = L[4].x - L[2].x, vy = L[4].y - L[2].y;              // kierunek kciuka (od nasady do czubka)
+    tdir = fs.t === 'ext' && Math.abs(vx) > 0.9 * Math.abs(vy) ? Math.sign(vx) : 0;
+    return tdir !== 0;
+  }
   function classify(L) {
     const e = [finger(L, 6, 8, 'i'), finger(L, 10, 12, 'm'), finger(L, 14, 16, 'r'), finger(L, 18, 20, 'p')];
+    const th = thumb(L);
+    if (!e.some(Boolean) && th) return 'THUMB';
     if (e.every(Boolean)) return 'OPEN';
     if (e[0] && !e[1] && !e[2] && !e[3]) return 'POINT';
     if (e[0] && e[1] && !e[2] && !e[3]) return 'VICTORY';
@@ -1793,7 +1804,7 @@ function GestureEngine(emit, aspect, sens) {
     let i0 = 0;                                   // poczatek ruchu: ostatnia wolna klatka
     for (let i = b.length - 2; i > 0; i--) {
       const v = Math.hypot(b[i].x - b[i - 1].x, b[i].y - b[i - 1].y) / b[i].P / Math.max(.001, (b[i].t - b[i - 1].t) / 1000);
-      if (v < 1) { i0 = i; break; }
+      if (v < 0.6) { i0 = i; break; }
     }
     const s = b[i0], e = b[b.length - 1], dur = e.t - s.t;
     if (dur <= 0 || dur > Math.max(S.maxDur, 5 * dtE)) return false;
@@ -1805,6 +1816,7 @@ function GestureEngine(emit, aspect, sens) {
     if (Math.abs(dx) < S.dom * Math.abs(dy) || Math.hypot(dx, dy) / path < S.lin) return false;
     if (Math.abs(e.P - s.P) / s.P > 0.35) return false;
     const dir = dx > 0 ? 'right' : 'left';
+    if (Math.sign(dx) !== tdir) return false;      // ruch w strone, w ktora pokazuje kciuk (powrot reki sie nie liczy)
     if (lockDir && dir !== lockDir && t < lockUntil) return false;   // powrot reki po machnieciu
     emit(dir === 'right' ? 'next' : 'prev');
     cool = t + S.cool; lockDir = dir; lockUntil = t + S.oppLock; armedSwipe = false; buf = [];
@@ -1837,7 +1849,7 @@ function GestureEngine(emit, aspect, sens) {
     if (pose === 'POINT' || p === 'POINT') { rotation(t, P); return true; }
     if (t < cool) return true;
     if (!armedSwipe && sp < 1) armedSwipe = true;
-    if (armedSwipe && (p === 'OPEN' || pose === 'OPEN') && swipe(t)) return true;
+    if (armedSwipe && (p === 'THUMB' || pose === 'THUMB') && swipe(t)) return true;
     // dwa palce (V) przytrzymane 0,6 s, prawie bez ruchu = pauza/graj (raz na przytrzymanie)
     if (pose === 'VICTORY' && sp < 1.5) {
       if (holdT == null) holdT = t;
@@ -1948,11 +1960,11 @@ const gtest = mk('div'); gtest.id = 'gtest'; document.body.appendChild(gtest);
 gtest.innerHTML = '<div class="gt-cam"><div class="gt-view"><canvas></canvas></div><div class="gt-big"></div></div><div class="gt-side"><h2>Test gestów</h2><dl></dl>'
   + '<div class="gt-err"></div><div class="gt-row">Czułość: <span class="gt-sens"></span></div><div class="gt-row">Liczy: <span class="gt-del"></span></div>'
   + '<div class="gt-row"><button class="gt-on"></button><button class="gt-close">Zamknij</button></div>'
-  + '<div class="gt-help">Dłoń 30-60 cm od przedniej kamery, dobre światło. Machnięcie otwartą dłonią w prawo/lewo = następny/poprzedni. '
-  + 'Kółko palcem wskazującym = głośność. Znak V przytrzymany = pauza/graj. W teście gesty tylko się pokazują, nic nie wysyłają.</div></div>';
+  + '<div class="gt-help">Dłoń 30-60 cm od przedniej kamery, dobre światło. Pięść z kciukiem w prawo i płynny ruch w prawo = następny (kciuk w lewo, ruch w lewo = poprzedni). '
+  + 'Kółko palcem wskazującym: zgodnie z zegarem głośniej, przeciwnie ciszej. Dwa palce (V) przytrzymane = pauza/graj. W teście gesty tylko się pokazują, nic nie wysyłają.</div></div>';
 const gtCan = gtest.querySelector('canvas'), gtCtx = gtCan.getContext('2d'), gtBig = gtest.querySelector('.gt-big');
 const gtDl = gtest.querySelector('dl'), gtErr = gtest.querySelector('.gt-err'), gtOn = gtest.querySelector('.gt-on'), gtSens = gtest.querySelector('.gt-sens');
-const POSE_PL = { OPEN: 'otwarta dłoń', POINT: 'palec wskazujący', VICTORY: 'znak V', FIST: 'pięść', NONE: 'inny układ' };
+const POSE_PL = { THUMB: 'kciuk w bok', OPEN: 'otwarta dłoń', POINT: 'palec wskazujący', VICTORY: 'znak V', FIST: 'pięść', NONE: 'inny układ' };
 const HAND_LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 let gtLast = '', gtLastT = 0, gtInfo = null;
 async function gtSave(k, v) {

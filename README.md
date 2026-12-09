@@ -41,11 +41,11 @@ Autostart: skrót do `Deck.exe` w folderze `shell:startup` (Win+R → `shell:sta
 **Automatyczne aktualizacje:** deck odpalony z Pythona (`start.bat`) w folderze z `git clone` po starcie i potem raz na 24 godziny robi `git pull` (albo od razu: Ustawienia → **Aktualizacje → Sprawdź**). Zmiany w wyglądzie wchodzą na telefon od razu, a po zmianach w kodzie deck sam się restartuje. Wyłączasz przełącznikiem w tej samej sekcji. Deck.exe się nie aktualizuje.
 
 **Gesty z kamery (opcjonalne):** Ustawienia → **Gesty z kamery**. Przednia kamera telefonu śledzi dłoń (MediaPipe Hand Landmarker, 21 punktów), dłoń trzymasz ok. 30-60 cm od telefonu:
-- kółko palcem wskazującym w prawo = głośniej, w lewo = ciszej (krok co 60°, pierwszy po prawie pełnym kółku),
-- machnięcie otwartą dłonią w prawo / w lewo = następny / poprzedni utwór,
+- jak w BMW: kółko palcem wskazującym zgodnie z zegarem = głośniej, przeciwnie = ciszej (krok co 60°, pierwszy po prawie pełnym kółku),
+- pięść z kciukiem w prawo i płynny ruch ręki w prawo = następny utwór, kciuk w lewo i ruch w lewo = poprzedni (powrót ręki się nie liczy),
 - znak V (dwa palce) przytrzymany ok. 0,6 s = pauza / graj.
 
-Gest działa tylko, gdy dłoń jest blisko telefonu i chwilę była w kadrze; zielona kropka w lewym dolnym rogu rośnie, gdy dłoń jest widoczna. Kółko zmienia głośność Spotify albo całego komputera (wybór w tej samej sekcji). Przy pierwszym włączeniu komputer pobiera model (ok. 23 MB, stałe wersje ze sprawdzaniem sum SHA-256) do folderu `mediapipe/`. Wibracje wyłączasz w **Po kliknięciu → Wibracje**.
+Gest działa tylko, gdy dłoń jest blisko telefonu i chwilę była w kadrze; zielona kropka w lewym dolnym rogu rośnie, gdy dłoń jest widoczna. Kółko zmienia głośność Spotify albo całego komputera (wybór w tej samej sekcji). Przy pierwszym włączeniu komputer pobiera model (ok. 23 MB, stałe wersje ze sprawdzaniem sum SHA-256) do folderu `mediapipe/`. Wibracje wyłączasz w **Po kliknięciu → Wibracje**. **Test gestów** (Ustawienia → Gesty z kamery → Testuj, albo stuknięcie kropki) pokazuje podgląd kamery, szkielet dłoni i co deck widzi; tam też czułość i wybór GPU/procesor (Auto mierzy oba).
 
 **Bezpieczeństwo:** serwer słucha tylko na `127.0.0.1`, odrzuca zapytania z obcym `Host`/`Origin` (DNS rebinding) i każdy POST bez nagłówka `X-Deck`, więc strona otwarta w przeglądarce na komputerze nie naciśnie przycisków decka. Apka na telefonie trzyma w sobie tylko deck z komputera, inne adresy otwiera w przeglądarce.
 
