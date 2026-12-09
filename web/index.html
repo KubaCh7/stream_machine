@@ -692,6 +692,23 @@
   #gdot.on { display: block; transition: transform .2s, opacity .2s, background .2s; }
   #gdot.load { background: var(--w-muted, #888); animation: gpulse 1s ease-in-out infinite alternate; }
   #gdot.hand { opacity: 1; transform: scale(1.6); }   /* dlon w kadrze: gesty slychaja */
+  #gdot::before { content: ""; position: absolute; inset: -18px; }   /* latwiej trafic: stukniecie = Test gestow */
+  /* Test gestow: podglad kamery + co widzi deck (kamera, model, dlon, odleglosc, klatki/s) */
+  #gtest { position: fixed; inset: 0; z-index: 80; background: #0b0d12; color: #e5e7eb; display: none; gap: 14px; padding: 14px; font: 14px/1.35 system-ui, sans-serif; }
+  #gtest.on { display: flex; }
+  #gtest .gt-cam { flex: 1.3; min-width: 0; display: flex; align-items: center; justify-content: center; background: #000; border-radius: 14px; overflow: hidden; position: relative; }
+  #gtest canvas { max-width: 100%; max-height: 100%; }
+  #gtest .gt-big { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 22px; font-weight: 700; text-shadow: 0 1px 6px #000; }
+  #gtest .gt-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+  #gtest h2 { margin: 0; font-size: 17px; }
+  #gtest dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+  #gtest dt { color: #9ca3af; } #gtest dd { margin: 0; font-weight: 600; }
+  #gtest .bad { color: #f87171; } #gtest .good { color: #4ade80; }
+  #gtest .gt-err { color: #fca5a5; font-size: 13px; }
+  #gtest .gt-help { color: #9ca3af; font-size: 12px; }
+  #gtest .gt-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  #gtest button { border: 0; border-radius: 999px; padding: 8px 14px; background: #262a33; color: #e5e7eb; font: 600 13px system-ui, sans-serif; }
+  #gtest button.sel { background: #e5e7eb; color: #0b0d12; }
   @keyframes gpulse { from { opacity: .25; } to { opacity: .7; } }
   #gbub { position: fixed; left: 50%; top: 14px; z-index: 45; transform: translate(-50%, -20px); opacity: 0; pointer-events: none;
     background: rgba(20,20,22,.86); color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 700;
@@ -1195,7 +1212,7 @@ function sizeKeys() {
 
 function setOnline(on) { statusEl.classList.toggle('show', !on); }
 async function load() {
-  try { cfg = await (await fetch('/config', { cache: 'no-store' })).json(); layout(); setOnline(true); gestures(cfg.gestures); }
+  try { cfg = await (await fetch('/config', { cache: 'no-store' })).json(); layout(); setOnline(true); gestures(cfg.gestures); if (location.hash === '#gtest') openGTest(); }
   catch (e) { setOnline(false); setTimeout(load, 3000); }
 }
 
@@ -1689,26 +1706,36 @@ const gdot = mk('div'); gdot.id = 'gdot'; document.body.appendChild(gdot);
 const gbub = mk('div'); gbub.id = 'gbub'; document.body.appendChild(gbub);
 let G = null, HL = null, HLp = null;
 function gSay(t, ms = 900) { gbub.textContent = t; gbub.classList.add('show'); clearTimeout(gSay.t); gSay.t = setTimeout(() => gbub.classList.remove('show'), ms); buzz(12); }
-async function handModel() {
+let HLdel = '';
+async function handModel(cpu) {
+  if (cpu && HLdel === 'GPU') { try { HL.close(); } catch (e) {} HL = null; HLp = null; }
   if (HL) return HL;
   if (!HLp) HLp = (async () => {
     const mp = await import('/mp/vision_bundle.mjs');
     const files = await mp.FilesetResolver.forVisionTasks('/mp');
     const opt = d => ({ baseOptions: { modelAssetPath: '/mp/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 1,
       minHandDetectionConfidence: 0.65, minHandPresenceConfidence: 0.65, minTrackingConfidence: 0.5 });
-    try { HL = await mp.HandLandmarker.createFromOptions(files, opt('GPU')); }
-    catch (e) { HL = await mp.HandLandmarker.createFromOptions(files, opt('CPU')); }
+    if (!cpu) try { HL = await mp.HandLandmarker.createFromOptions(files, opt('GPU')); HLdel = 'GPU'; } catch (e) {}
+    if (!HL) { HL = await mp.HandLandmarker.createFromOptions(files, opt('CPU')); HLdel = 'CPU'; }
     return HL;
   })().catch(e => { HLp = null; throw e; });
   return HLp;
 }
 
 // Silnik gestow: dostaje punkty dloni z kazdej klatki, wola emit('next'|'prev'|'vol_up'|'vol_down'|'play_pause')
-function GestureEngine(emit, aspect) {
-  const C = { minP: 0.07, maxP: 0.45, edge: 0.02, confirm: 3, arm: 300,
-    swipe: { win: 700, maxDur: 650, minDx: 1.2, minSpeed: 3.5, dom: 2, lin: 0.8, cool: 800, oppLock: 1600 },
-    rot: { minR: 0.22, maxR: 2.2, engage: 300, within: 2200, step: 60, maxD: 110, idle: 600 },
-    hold: 600, holdCool: 1500 };
+function GestureEngine(emit, aspect, sens) {
+  // Czulosc z ustawien: high = latwiej (slaby telefon, gorsze swiatlo), low = trudniej (mniej przypadkowych gestow)
+  const H = sens === 'high', Lo = sens === 'low';
+  const C = { minP: H ? 0.05 : 0.07, maxP: H ? 0.55 : 0.45, edge: H ? 0.005 : 0.02, confirm: H ? 2 : Lo ? 4 : 3, arm: H ? 150 : 300,
+    swipe: { win: 900, maxDur: H ? 950 : Lo ? 550 : 650, minDx: H ? 0.8 : Lo ? 1.5 : 1.2, minSpeed: H ? 2.2 : Lo ? 4.5 : 3.5,
+      dom: H ? 1.5 : Lo ? 2.5 : 2, lin: H ? 0.65 : Lo ? 0.85 : 0.8, cool: 800, oppLock: 1600 },
+    rot: { minR: 0.22, maxR: 2.2, engage: H ? 220 : Lo ? 360 : 300, within: H ? 2800 : 2200, step: H ? 45 : Lo ? 75 : 60, maxD: H ? 150 : 110, idle: H ? 900 : 600 },
+    hold: H ? 400 : Lo ? 800 : 600, holdCool: 1500 };
+  // Sredni odstep miedzy klatkami: slaby telefon (np. Redmi, 3-5 klatek/s) dostaje luzniejsze okna czasowe,
+  // inaczej kazde machniecie wygladalo jak "dziura w sledzeniu" i bylo odrzucane
+  let dtE = 66, lt = 0;
+  const slow = () => dtE > 180;
+  this.dbg = { pose: 'NONE', raw: 'NONE', P: 0, why: 'brak dłoni', fps: 0 };
   const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   const fs = {}; let pose = 'NONE', rawPose = 'NONE', poseN = 0;
@@ -1735,8 +1762,8 @@ function GestureEngine(emit, aspect) {
     const r = tips.reduce((s, p) => s + Math.hypot(p.x - cx, p.y - cy), 0) / n / P;
     const a = tips[n - 2], b = tips[n - 1];
     if (!rot) rot = { sum: 0, start: t, last: t, on: false, acc: 0, pos: 0, neg: 0 };
-    if (t - rot.last > C.rot.idle) rot = { sum: 0, start: t, last: t, on: false, acc: 0, pos: 0, neg: 0 };
-    if (r < C.rot.minR || r > C.rot.maxR || n < 4) return;
+    if (t - rot.last > Math.max(C.rot.idle, 3 * dtE)) rot = { sum: 0, start: t, last: t, on: false, acc: 0, pos: 0, neg: 0 };
+    if (r < C.rot.minR || r > C.rot.maxR || n < (slow() ? 3 : 4)) return;
     let da = wrap(Math.atan2(b.y - cy, b.x - cx) - Math.atan2(a.y - cy, a.x - cx)) * 180 / Math.PI;
     if (Math.abs(da) > C.rot.maxD || Math.abs(da) < 2) return;
     rot.last = t; if (da > 0) rot.pos++; else rot.neg++;
@@ -1754,15 +1781,16 @@ function GestureEngine(emit, aspect) {
     while (rot.acc <= -C.rot.step) { rot.acc += C.rot.step; emit('vol_down'); }
   }
   function swipe(t) {
-    const S = C.swipe, b = buf; if (b.length < 3) return false;
+    const S = C.swipe, b = buf; if (b.length < (slow() ? 2 : 3)) return false;
     let i0 = 0;                                   // poczatek ruchu: ostatnia wolna klatka
     for (let i = b.length - 2; i > 0; i--) {
       const v = Math.hypot(b[i].x - b[i - 1].x, b[i].y - b[i - 1].y) / b[i].P / Math.max(.001, (b[i].t - b[i - 1].t) / 1000);
       if (v < 1) { i0 = i; break; }
     }
     const s = b[i0], e = b[b.length - 1], dur = e.t - s.t;
-    if (dur <= 0 || dur > S.maxDur) return false;
-    for (let i = i0 + 1; i < b.length; i++) if (b[i].t - b[i - 1].t > 330) return false;   // dziura w sledzeniu
+    if (dur <= 0 || dur > Math.max(S.maxDur, 5 * dtE)) return false;
+    const gap = Math.max(330, 2.6 * dtE);
+    for (let i = i0 + 1; i < b.length; i++) if (b[i].t - b[i - 1].t > gap) return false;   // dziura w sledzeniu
     const Pm = (s.P + e.P) / 2, dx = (e.x - s.x) / Pm, dy = (e.y - s.y) / Pm;
     let path = 0; for (let i = i0 + 1; i < b.length; i++) path += Math.hypot(b[i].x - b[i - 1].x, b[i].y - b[i - 1].y) / Pm;
     if (Math.abs(dx) < S.minDx || Math.abs(dx) / (dur / 1000) < S.minSpeed) return false;
@@ -1775,10 +1803,14 @@ function GestureEngine(emit, aspect) {
     return true;
   }
   this.update = (raw, t) => {
-    if (!raw) return lost(), false;
+    if (lt) dtE = 0.8 * dtE + 0.2 * Math.min(1000, t - lt);
+    lt = t; this.dbg.fps = Math.round(1000 / dtE);
+    if (!raw) { this.dbg.why = 'brak dłoni'; this.dbg.P = 0; return lost(), false; }
     const L = raw.map(p => ({ x: (1 - p.x) * aspect, y: p.y }));   // lustro: Twoje "w prawo" to w prawo
     const P = d(L[0], L[9]);
     const inside = raw.every(p => p.x > C.edge && p.x < 1 - C.edge && p.y > C.edge && p.y < 1 - C.edge);
+    this.dbg.P = P;
+    this.dbg.why = P < C.minP ? 'za daleko: przysuń dłoń' : P > C.maxP ? 'za blisko: odsuń dłoń' : !inside ? 'dłoń wychodzi poza kadr' : 'ok';
     if (P < C.minP || P > C.maxP || !inside) return lost(), false;
     const last = buf[buf.length - 1];
     if (last && Math.abs(P - last.P) / last.P > 0.35) { buf = []; tips = []; rot = null; }
@@ -1786,8 +1818,10 @@ function GestureEngine(emit, aspect) {
     if (p === rawPose) poseN++; else { rawPose = p; poseN = 1; }
     if (poseN >= C.confirm) pose = p;
     const c = { x: (L[0].x + L[5].x + L[9].x + L[17].x) / 4, y: (L[0].y + L[5].y + L[9].y + L[17].y) / 4 };
-    buf.push({ t, x: c.x, y: c.y, P }); while (buf.length && t - buf[0].t > C.swipe.win) buf.shift();
-    if (p === 'POINT') { tips.push({ t, x: L[8].x, y: L[8].y }); while (tips.length && t - tips[0].t > 1000) tips.shift(); }
+    buf.push({ t, x: c.x, y: c.y, P });
+    this.dbg.raw = p; this.dbg.pose = pose;
+    buf = buf.filter(q => t - q.t <= Math.max(C.swipe.win, 6 * dtE));
+    if (p === 'POINT') { tips.push({ t, x: L[8].x, y: L[8].y }); while (tips.length && t - tips[0].t > Math.max(1000, 5 * dtE)) tips.shift(); }
     else if (pose !== 'POINT') { tips = []; rot = null; }
     since = since == null ? t : since;
     if (t - since < C.arm) return true;            // dlon musi chwile byc w kadrze, zanim cokolwiek zadziala
@@ -1810,17 +1844,26 @@ function gVolume(step) {
     .then(r => r.json()).then(d => { if (d && d.level != null) { gSay((step > 0 ? 'Głośniej ↻ ' : '↺ Ciszej ') + Math.round(d.level) + '%'); VOL = d.level; } else gSay(step > 0 ? 'Głośniej ↻' : '↺ Ciszej'); })
     .catch(() => {});
 }
+const GNAME = { next: 'Następny ⏭', prev: '⏮ Poprzedni', vol_up: 'Głośniej ↻', vol_down: '↺ Ciszej', play_pause: 'Pauza / Graj ⏯' };
+let GTEST = null;   // otwarty ekran "Test gestow": gesty tylko sie pokazuja, nic nie wysylaja
 function gEmit(a) {
+  if (GTEST) { GTEST.last(a); buzz(12); return; }
   if (a === 'vol_up' || a === 'vol_down') return gVolume(a === 'vol_up' ? 4 : -4);
   if (a === 'next') gSay('Następny ⏭'); else if (a === 'prev') gSay('⏮ Poprzedni'); else gSay(NOW && NOW.playing ? 'Pauza ⏸' : 'Graj ▶');
   pAct(a);
 }
 
+let GSTATE = { cam: '', model: '', err: '' };   // dla ekranu testu
+function gStop() { if (G) { G.stop(); G = null; gdot.className = ''; } }
 async function gestures(on) {
-  on = !!on && document.visibilityState === 'visible';
+  on = (!!on || !!GTEST) && document.visibilityState === 'visible';
   if (on === !!G) return;
   if (!on) { G.stop(); G = null; gdot.className = ''; return; }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('Gesty: ta przeglądarka nie daje dostępu do kamery. Zaktualizuj apkę Deck.', 5000); return; }
+  GSTATE = { cam: 'uruchamiam…', model: HL ? 'gotowy (' + HLdel + ')' : 'ładuję…', err: '' };
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    GSTATE.cam = 'brak'; GSTATE.err = 'Ta przeglądarka nie daje dostępu do kamery. Zaktualizuj apkę Deck i Android System WebView.';
+    if (!GTEST) showToast('Gesty: ' + GSTATE.err, 5000); return;
+  }
   G = { stop() { this.dead = true; } };
   const me = G;
   gdot.className = 'on load';
@@ -1830,27 +1873,40 @@ async function gestures(on) {
     const firstTime = !HL && !HLp;
     const mp = handModel();
     if (firstTime) setTimeout(() => { if (!HL && !me.dead) showToast('Gesty: ładuję model dłoni (za pierwszym razem komputer pobiera ok. 23 MB)…', 6000); }, 1500);
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { max: 15 } }, audio: false });
+    mp.then(() => { GSTATE.model = 'gotowy (' + HLdel + ')'; }, () => {});
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { max: 15 } }, audio: false }); }
+    catch (e) {   // stary WebView nie zna czesci ograniczen: druga proba z samym "przednia kamera"
+      if (e && /NotAllowed|Security/.test(e.name || '')) throw e;
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    }
+    GSTATE.cam = 'działa';
     model = await mp;
   } catch (e) {
     if (stream) stream.getTracks().forEach(t => t.stop());
     G = null; gdot.className = '';
-    const cam = e && /NotAllowed|NotFound|NotReadable|Overconstrained|Security/.test(e.name || '');
-    showToast(cam ? 'Gesty: brak dostępu do kamery (' + e.name + '). Zezwól apce Deck na aparat.' : 'Gesty: nie udało się załadować modelu dłoni. Komputer musi mieć internet przy pierwszym włączeniu.', 6000);
+    const cam = !stream && e && /NotAllowed|NotFound|NotReadable|Overconstrained|Security|Abort/.test(e.name || '');
+    if (cam) { GSTATE.cam = 'błąd: ' + e.name; GSTATE.err = 'Brak dostępu do kamery. Telefon: Ustawienia → Aplikacje → Deck → Uprawnienia → Aparat → Zezwól. Potem zamknij i otwórz Deck.'; }
+    else { GSTATE.model = 'błąd'; GSTATE.err = 'Nie załadował się model dłoni (' + ((e && (e.message || e.name)) || '?').slice(0, 80) + '). Komputer musi mieć internet przy pierwszym włączeniu (pobiera ok. 23 MB), a telefon aktualny Android System WebView.'; }
+    if (!GTEST) showToast('Gesty: ' + GSTATE.err, 7000);
     return;
   }
   if (me.dead) { stream.getTracks().forEach(t => t.stop()); return; }
   const v = mk('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.srcObject = stream; v.play().catch(() => {});
   const st = stream.getVideoTracks()[0].getSettings();
-  const eng = new GestureEngine(gEmit, (st.width && st.height) ? st.width / st.height : 4 / 3);
-  let timer = 0, lastTs = 0, hand = false;
-  const tick = () => {
+  const eng = new GestureEngine(gEmit, (st.width && st.height) ? st.width / st.height : 4 / 3, cfg && cfg.gesture_sens);
+  let timer = 0, lastTs = 0, hand = false, fails = 0;
+  const tick = async () => {
     if (me.dead) return;
-    let seen = false;
+    let seen = false, r = null;
     if (v.readyState >= 2) {
       let ts = performance.now(); if (ts <= lastTs) ts = lastTs + 1; lastTs = ts;
-      try { const r = model.detectForVideo(v, ts); seen = eng.update(r.landmarks && r.landmarks[0], ts); } catch (e) {}
+      try { r = model.detectForVideo(v, ts); seen = eng.update(r.landmarks && r.landmarks[0], ts); fails = 0; }
+      catch (e) {   // GPU w telefonie potrafi padac co klatke: po 8 bledach przechodzimy na CPU
+        if (++fails === 8 && HLdel === 'GPU') { GSTATE.model = 'przełączam na CPU…'; try { model = await handModel(true); GSTATE.model = 'gotowy (CPU)'; } catch (e2) { GSTATE.model = 'błąd'; } fails = 0; }
+        else if (fails > 8) GSTATE.err = 'Model dłoni się wywala: ' + String(e && e.message || e).slice(0, 80);
+      }
     }
+    if (GTEST) GTEST.frame(v, r, eng);
     if (seen !== hand) { hand = seen; gdot.className = hand ? 'on hand' : 'on'; }
     // Bez dloni 5 klatek/s (oszczednie), z dlonia 12-15/s (plynne sledzenie)
     timer = setTimeout(tick, hand ? (LITE ? 100 : 66) : (LITE ? 400 : 200));   // slaby telefon: rzadziej
@@ -1860,6 +1916,76 @@ async function gestures(on) {
   me.stop = () => { me.dead = true; clearTimeout(timer); stream.getTracks().forEach(t => t.stop()); v.srcObject = null; };
 }
 document.addEventListener('visibilitychange', () => gestures(cfg && cfg.gestures));
+
+// ---------- Ekran "Test gestow" (stukniecie kropki gestow albo Ustawienia -> Gesty -> Testuj) ----------
+const gtest = mk('div'); gtest.id = 'gtest'; document.body.appendChild(gtest);
+gtest.innerHTML = '<div class="gt-cam"><canvas></canvas><div class="gt-big"></div></div><div class="gt-side"><h2>Test gestów</h2><dl></dl>'
+  + '<div class="gt-err"></div><div class="gt-row">Czułość: <span class="gt-sens"></span></div>'
+  + '<div class="gt-row"><button class="gt-on"></button><button class="gt-close">Zamknij</button></div>'
+  + '<div class="gt-help">Dłoń 30-60 cm od przedniej kamery, dobre światło. Machnięcie otwartą dłonią w prawo/lewo = następny/poprzedni. '
+  + 'Kółko palcem wskazującym = głośność. Znak V przytrzymany = pauza/graj. W teście gesty tylko się pokazują, nic nie wysyłają.</div></div>';
+const gtCan = gtest.querySelector('canvas'), gtCtx = gtCan.getContext('2d'), gtBig = gtest.querySelector('.gt-big');
+const gtDl = gtest.querySelector('dl'), gtErr = gtest.querySelector('.gt-err'), gtOn = gtest.querySelector('.gt-on'), gtSens = gtest.querySelector('.gt-sens');
+const POSE_PL = { OPEN: 'otwarta dłoń', POINT: 'palec wskazujący', VICTORY: 'znak V', FIST: 'pięść', NONE: 'inny układ' };
+const HAND_LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+let gtLast = '', gtLastT = 0, gtInfo = null;
+async function gtSave(k, v) {
+  cfg[k] = v;
+  try { await fetch('/api/options', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [k]: v }) }); } catch (e) {}
+}
+function gtButtons() {
+  gtOn.textContent = cfg.gestures ? 'Gesty: włączone' : 'Gesty: wyłączone'; gtOn.classList.toggle('sel', !!cfg.gestures);
+  gtSens.innerHTML = '';
+  [['low', 'Mniejsza'], ['normal', 'Normalna'], ['high', 'Większa']].forEach(([k, t]) => {
+    const b = mk('button', (cfg.gesture_sens || 'normal') === k ? 'sel' : '', t);
+    b.onclick = async () => { await gtSave('gesture_sens', k); gtButtons(); gStop(); gestures(true); };   // nowy silnik z nowa czuloscia
+    gtSens.appendChild(b);
+  });
+}
+gtOn.onclick = () => { gtSave('gestures', !cfg.gestures); gtButtons(); };
+gtest.querySelector('.gt-close').onclick = closeGTest;
+function gtRender() {
+  if (!GTEST) return;
+  const e = gtInfo, ok = s => '<span class="good">' + s + '</span>', bad = s => '<span class="bad">' + s + '</span>';
+  const cam = GSTATE.cam === 'działa' ? ok('działa') : /błąd|brak/.test(GSTATE.cam) ? bad(GSTATE.cam) : GSTATE.cam;
+  const mod = /gotowy/.test(GSTATE.model) ? ok(GSTATE.model) : /błąd/.test(GSTATE.model) ? bad(GSTATE.model) : GSTATE.model;
+  const why = e ? (e.why === 'ok' ? ok('widzę dłoń') : e.why === 'brak dłoni' ? 'nie widzę dłoni' : bad(e.why)) : '-';
+  const rows = [['Kamera', cam], ['Model dłoni', mod], ['Dłoń', why], ['Układ', e && e.why === 'ok' ? POSE_PL[e.raw] || e.raw : '-'],
+    ['Klatki/s', e ? (e.fps < 4 ? bad(e.fps + ' (mało, ustaw czułość: Większa)') : e.fps) : '-'], ['Ostatni gest', gtLast ? ok(gtLast) : '-']];
+  gtDl.innerHTML = rows.map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join('');
+  gtErr.textContent = GSTATE.err || '';
+  if (performance.now() - gtLastT > 1200) gtBig.textContent = '';
+}
+function openGTest() {
+  if (GTEST) return;
+  GTEST = {
+    last(a) { gtLast = GNAME[a] || a; gtLastT = performance.now(); gtBig.textContent = gtLast; },
+    frame(v, r, eng) {
+      gtInfo = eng.dbg;
+      const w = v.videoWidth || 320, h = v.videoHeight || 240;
+      if (gtCan.width !== w) { gtCan.width = w; gtCan.height = h; }
+      gtCtx.save(); gtCtx.translate(w, 0); gtCtx.scale(-1, 1); gtCtx.drawImage(v, 0, 0, w, h); gtCtx.restore();   // lustro, jak w selfie
+      const L = r && r.landmarks && r.landmarks[0];
+      if (L) {
+        gtCtx.strokeStyle = eng.dbg.why === 'ok' ? '#4ade80' : '#f87171'; gtCtx.lineWidth = 2; gtCtx.fillStyle = '#fff';
+        const X = p => (1 - p.x) * w, Y = p => p.y * h;
+        gtCtx.beginPath(); HAND_LINKS.forEach(([a, b]) => { gtCtx.moveTo(X(L[a]), Y(L[a])); gtCtx.lineTo(X(L[b]), Y(L[b])); }); gtCtx.stroke();
+        L.forEach(p => { gtCtx.beginPath(); gtCtx.arc(X(p), Y(p), 2.5, 0, 7); gtCtx.fill(); });
+      }
+    }
+  };
+  gtest.classList.add('on'); gtButtons(); gtInfo = null;
+  GTEST.iv = setInterval(gtRender, 250); gtRender();
+  gStop(); gestures(true);
+}
+function closeGTest() {
+  if (!GTEST) return;
+  clearInterval(GTEST.iv); GTEST = null; gtest.classList.remove('on');
+  if (location.hash === '#gtest') history.replaceState(null, '', '/');
+  gStop(); gestures(cfg && cfg.gestures);
+}
+gdot.addEventListener('click', openGTest);
+addEventListener('hashchange', () => { if (location.hash === '#gtest') openGTest(); });
 
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 60); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

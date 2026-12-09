@@ -153,7 +153,7 @@ def opcje(cfg):
             "ui_scale": cfg.get("ui_scale", 100), "lite": cfg.get("lite", "off"), "spotify_client_id": cfg.get("spotify_client_id", ""),
             "spotify_connected": spotify_api.connected(), "port": cfg.get("port", 8080),
             "auto_update": cfg.get("auto_update", True), "gestures": cfg.get("gestures", False),
-            "gesture_volume": cfg.get("gesture_volume", "spotify"), "vibrate": cfg.get("vibrate", True)}
+            "gesture_volume": cfg.get("gesture_volume", "spotify"), "gesture_sens": cfg.get("gesture_sens", "normal"), "vibrate": cfg.get("vibrate", True)}
 
 
 def get(path):
@@ -207,6 +207,8 @@ def post(path, body):
                         cfg[k] = body[k]
                 if body.get("now_source") in ("spotify", "wszystko"):
                     cfg["now_source"] = body["now_source"]
+                if body.get("gesture_sens") in ("low", "normal", "high"):
+                    cfg["gesture_sens"] = body["gesture_sens"]
                 if body.get("gesture_volume") in ("system", "spotify"):
                     cfg["gesture_volume"] = body["gesture_volume"]
                 if body.get("volume_target") in ("system", "spotify"):

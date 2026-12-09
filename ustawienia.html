@@ -791,7 +791,11 @@ function vDeck(data) {
       return r; })());
   const gest = section('Gesty z kamery',
     switchRow('Steruj muzyką ruchem ręki', 'Przednia kamera telefonu, dłoń ok. 30-60 cm od niej. Kółko palcem wskazującym w prawo = głośniej, w lewo = ciszej. Machnięcie otwartą dłonią w prawo/lewo = następny/poprzedni. Znak V (dwa palce) przytrzymany = pauza/graj. Za pierwszym razem komputer pobiera model dłoni (ok. 23 MB)', OPTIONS.gestures === true, v => setOption('gestures', v)),
-    segRow([['spotify', 'Spotify'], ['system', 'Cały komputer']], OPTIONS.gesture_volume || 'spotify', v => setOption('gesture_volume', v), 'Kółko palcem zmienia głośność'));
+    segRow([['spotify', 'Spotify'], ['system', 'Cały komputer']], OPTIONS.gesture_volume || 'spotify', v => setOption('gesture_volume', v), 'Kółko palcem zmienia głośność'),
+    segRow([['low', 'Mniejsza'], ['normal', 'Normalna'], ['high', 'Większa']], OPTIONS.gesture_sens || 'normal', v => setOption('gesture_sens', v), 'Czułość (Większa = łatwiej, np. słaby telefon)'),
+    (() => { const r = textRow('Test gestów', ON_PHONE ? 'Podgląd kamery i co widzi deck: kamera, model, dłoń, odległość' : 'Otwórz na telefonie: stuknij kropkę gestów w lewym dolnym rogu decka');
+      if (ON_PHONE) { const a = el('a', 'pill', 'Testuj'); a.href = '/#gtest'; a.style.textDecoration = 'none'; a.style.color = 'inherit'; r.appendChild(a); }
+      return r; })());
   const flash = section('Po kliknięciu',
     switchRow('Błysk po kliknięciu', 'Przycisk na chwilę jaśnieje, gdy komputer wykona akcję', OPTIONS.flash !== false, v => setOption('flash', v)),
     switchRow('Błysk przy odciszaniu', 'Mikrofon, Deafen i Wycisz PC', OPTIONS.flash_unmute !== false, v => setOption('flash_unmute', v)),
