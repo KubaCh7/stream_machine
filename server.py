@@ -537,6 +537,27 @@ def zakoncz_wszystkie(zostaw=(), dry=False):
     return cel
 
 
+_KOLEJKA = None
+
+
+def _w_tle(fn):
+    """Akcja w osobnym watku, po kolei (kolejnosc klikniec sie nie miesza)."""
+    global _KOLEJKA
+    import queue
+    if _KOLEJKA is None:
+        _KOLEJKA = queue.Queue()
+
+        def robotnik():
+            while True:
+                f = _KOLEJKA.get()
+                try:
+                    f()
+                except Exception as e:
+                    print("  BLAD:", e)
+        threading.Thread(target=robotnik, daemon=True).start()
+    _KOLEJKA.put(fn)
+
+
 def run_button(btn):
     action = btn.get("action")
     if action == "endtask":
@@ -1231,12 +1252,20 @@ class Handler(BaseHTTPRequestHandler):
                 b0 = buttons[i]
                 if TERAZ and b0.get("action") == "key" and b0.get("keys") in (["play_pause"], ["next"], ["prev"])                         and (MAC or load_config().get("now_source", "spotify") == "spotify") and hasattr(TERAZ, "steruj"):
                     TERAZ.zrodlo = "spotify"
+                    if MAC:
+                        # AppleScript bywa wolny: odpowiadamy od razu, Spotify dostaje polecenie w tle
+                        _w_tle(lambda: TERAZ.steruj(b0["keys"][0]) or run_button(b0))
+                        return self.send(200, json.dumps({"ok": True, "state": current_state()}))
                     if TERAZ.steruj(b0["keys"][0]):
                         return self.send(200, json.dumps({"ok": True, "state": current_state(fresh=True)}))
                 # Ciszej / Glosniej przy suwaku ustawionym na Spotify: zmieniaja glosnosc Spotify, nie calego komputera
                 if buttons[i].get("action") == "key" and buttons[i].get("keys") in (["vol_up"], ["vol_down"])                         and load_config().get("volume_target") == "spotify":
                     suwak_glosnosci(step=5 if buttons[i]["keys"] == ["vol_up"] else -5)
                     return self.send(200, json.dumps({"ok": True, "state": current_state(fresh=True)}))
+                if not buttons[i].get("state") and buttons[i].get("action") in ("key", "open", "url", "cmd", "discord"):
+                    # Zwykla akcja bez stanu: telefon nie czeka, az komputer ja wykona (na Macu AppleScript trwa)
+                    _w_tle(lambda: run_button(buttons[i]))
+                    return self.send(200, json.dumps({"ok": True, "state": current_state()}))
                 run_button(buttons[i])
                 if buttons[i].get("state") in STATE:
                     toggle_state(buttons[i]["state"])

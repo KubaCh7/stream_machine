@@ -1312,6 +1312,11 @@ function flash(el) { el.classList.add('fire'); setTimeout(() => el.classList.rem
 async function press(i, el, b, quiet) {
   if (!quiet) buzz(14);
   const before = Object.assign({}, state);
+  // Reakcja od razu po stuknieciu (nie czekamy na komputer, na Macu akcja potrafi trwac)
+  const fx = !quiet;
+  if (fx && cfg.flash !== false && !b.state) flash(el);
+  if (fx) { if (el.classList.contains('k-app')) replay(el, 'launch', 650); else if (el.classList.contains('k-circ') || (el.classList.contains('k-pill') && !b.state)) replay(el, 'pop', 520); }
+  if (String(b.icon) === 'play_pause' && NOW) { NOW.playing = !NOW.playing; nowAt = performance.now(); playHold = performance.now() + 4000; renderPlayIcon(); }
   let ok = false;
   try {
     const r = await fetch('/press/' + i, { method: 'POST' }); ok = r.ok;
@@ -1324,10 +1329,6 @@ async function press(i, el, b, quiet) {
   if (cfg.flash_unmute !== false) off.forEach(k => deck.querySelectorAll('.key[data-state="' + k + '"]').forEach(flash));
   // Przyciski ze stanem (mikrofon, deafen, wycisz PC) nie blyskaja przy kliknieciu: maja czerwony stan,
   // a przy odciszaniu decyduje osobna opcja flash_unmute
-  if (!quiet && cfg.flash !== false && !b.state) flash(el);
-  // Play / Pauza: ikona zmienia sie od razu (komputer potwierdzi przy nastepnym odczycie)
-  if (String(b.icon) === 'play_pause' && NOW) { NOW.playing = !NOW.playing; nowAt = performance.now(); playHold = performance.now() + 4000; renderPlayIcon(); }
-  if (!quiet) { if (el.classList.contains('k-app')) replay(el, 'launch', 650); else if (el.classList.contains('k-circ') || (el.classList.contains('k-pill') && !b.state)) replay(el, 'pop', 520); }
   return true;
 }
 
