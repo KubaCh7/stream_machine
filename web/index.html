@@ -847,8 +847,9 @@ function makeKey(b, i) {
   if (b.state) { el.dataset.state = b.state; el.classList.toggle('on', !!state[b.state]); el.setAttribute('aria-pressed', !!state[b.state]); }
   el.appendChild(renderIcon(b.icon));
   const l = document.createElement('span'); l.className = 'lbl' + (b.label.length > 11 ? ' long' : ''); l.textContent = b.label; el.appendChild(l);
-  const inside = e => { const r = el.getBoundingClientRect();
-    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
+  // Czy palec jest nadal na przycisku. elementFromPoint, a nie getBoundingClientRect: przy rozmiarze decka != 100%
+  // (CSS zoom) starszy WebView (np. Redmi) liczy prostokat w innej skali niz palec i kazde stukniecie sie anulowalo
+  const inside = e => { const t = document.elementFromPoint(e.clientX, e.clientY); return !!t && el.contains(t); };
   // Przytrzymanie (0,65 s) na Mikrofonie/Deafenie: popraw wskaznik bez wysylania klawisza
   let hold = null, held = false, repeating = false;
   const cancelHold = () => { clearTimeout(hold); hold = null; repeating = false; el.classList.remove('holding'); };
