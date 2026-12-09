@@ -1874,6 +1874,8 @@ function gEmit(a) {
 }
 
 let GSTATE = { cam: '', model: '', err: '' };   // dla ekranu testu
+let gPcBroken = false;   // liczenie na komputerze padlo: do przeladowania strony liczy telefon
+function gRestart() { gStop(); gestures(cfg && cfg.gestures); }
 function gStop() { if (G) { G.stop(); G = null; gdot.className = ''; } }
 async function gestures(on) {
   on = (!!on || !!GTEST) && document.visibilityState === 'visible';
@@ -1887,13 +1889,26 @@ async function gestures(on) {
   G = { stop() { this.dead = true; } };
   const me = G;
   gdot.className = 'on load';
+  // Liczy komputer (Auto albo wybor "Komputer"): telefon tylko wysyla male klatki, komputer zwraca punkty dloni
+  let pc = false;
+  const pref = gDelPref();
+  if ((pref === 'PC' || pref === '') && !gPcBroken) {
+    try {
+      const d = await (await fetch('/gest/pc' + (pref === 'PC' ? '?install=1' : ''), { method: 'POST' })).json();
+      pc = !!d.ok;
+      if (!pc && pref === 'PC') {
+        GSTATE.err = (d.msg || 'Komputer nie może liczyć gestów.') + ' Na razie liczy telefon.';
+        if (d.state === 'installing') setTimeout(() => { if (G === me) gRestart(); }, 5000);   // sprawdzamy, czy juz sie zainstalowalo
+      }
+    } catch (e) {}
+  }
+  if (me.dead) return;
   let stream, model;
   try {
-    const t0 = performance.now();
-    const firstTime = !HL && !HLp;
-    const mp = handModel();
+    const firstTime = !pc && !HL && !HLp;
+    const mp = pc ? Promise.resolve(null) : handModel();
     if (firstTime) setTimeout(() => { if (!HL && !me.dead) showToast('Gesty: ładuję model dłoni (za pierwszym razem komputer pobiera ok. 23 MB)…', 6000); }, 1500);
-    mp.then(() => { GSTATE.model = 'gotowy (' + HLdel + ')'; }, () => {});
+    mp.then(() => { GSTATE.model = pc ? 'gotowy (komputer)' : 'gotowy (' + HLdel + ')'; }, () => {});
     try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 30 } }, audio: false }); }
     catch (e) {   // stary WebView nie zna czesci ograniczen: druga proba z samym "przednia kamera"
       if (e && /NotAllowed|Security/.test(e.name || '')) throw e;
@@ -1915,6 +1930,41 @@ async function gestures(on) {
   const st = stream.getVideoTracks()[0].getSettings(); GSTATE.fps = st.frameRate || 0;
   const eng = new GestureEngine(gEmit, (st.width && st.height) ? st.width / st.height : 4 / 3, cfg && cfg.gesture_sens);
   let timer = 0, lastTs = 0, hand = false, fails = 0;
+  if (pc) {   // ---- liczy komputer: klatka 256 px JPEG -> POST /gest/frame -> 21 punktow; do 2 klatek w drodze naraz
+    const cv = document.createElement('canvas'), cx = cv.getContext('2d');
+    let inflight = 0, lastDone = 0, lastSent = 0, pcFails = 0, lastVT = -1;
+    const send = () => {
+      if (me.dead || inflight >= 2 || v.readyState < 2 || !v.videoWidth || v.currentTime === lastVT) return;   // tylko nowe klatki z kamery
+      const now = performance.now();
+      if (!hand && !GTEST && now - lastSent < (LITE ? 200 : 100)) return;   // bez dloni 10/s, z dlonia ile wejdzie
+      lastSent = now; lastVT = v.currentTime;
+      cv.width = 256; cv.height = Math.round(256 * v.videoHeight / v.videoWidth);
+      cx.drawImage(v, 0, 0, cv.width, cv.height);
+      inflight++;
+      const done = () => { inflight--; };
+      cv.toBlob(b => {
+        if (!b || me.dead) return done();
+        fetch('/gest/frame', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: b })
+          .then(r => r.json().then(d => ({ ok: r.ok, d })))
+          .then(({ ok, d }) => {
+            done(); if (me.dead) return;
+            if (!ok) { GSTATE.err = d.error || 'komputer nie policzył klatki'; if (++pcFails > 15) { gPcBroken = true; gRestart(); } return; }
+            pcFails = 0; if (GSTATE.err && /komputer/.test(GSTATE.err)) GSTATE.err = '';
+            if (now < lastDone) return;   // starsza klatka doszla po nowszej
+            lastDone = now;
+            const L = d.lm ? d.lm.map(p => ({ x: p[0], y: p[1] })) : null;
+            const seen = eng.update(L, now);
+            if (GTEST) GTEST.frame(v, { landmarks: L ? [L] : [] }, eng);
+            if (seen !== hand) { hand = seen; gdot.className = hand ? 'on hand' : 'on'; }
+          })
+          .catch(() => { done(); if (++pcFails > 15 && !me.dead) { gPcBroken = true; gRestart(); } });
+      }, 'image/jpeg', 0.7);
+    };
+    gdot.className = 'on';
+    timer = setInterval(send, 15);
+    me.stop = () => { me.dead = true; clearInterval(timer); stream.getTracks().forEach(t => t.stop()); v.srcObject = null; };
+    return;
+  }
   let bench = gDelPref() === '' && !gLS('gdelAuto') ? { GPU: [], CPU: [] } : null;
   const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
   const tick = async () => {
@@ -1974,9 +2024,9 @@ async function gtSave(k, v) {
 function gtButtons() {
   gtOn.textContent = cfg.gestures ? 'Gesty: włączone' : 'Gesty: wyłączone'; gtOn.classList.toggle('sel', !!cfg.gestures);
   const del = gtest.querySelector('.gt-del'); del.innerHTML = '';
-  [['', 'Auto'], ['GPU', 'GPU'], ['CPU', 'Procesor']].forEach(([k, t]) => {
+  [['', 'Auto'], ['PC', 'Komputer'], ['GPU', 'GPU telefonu'], ['CPU', 'Procesor telefonu']].forEach(([k, t]) => {
     const b = mk('button', gDelPref() === k ? 'sel' : '', t);
-    b.onclick = () => { gLS('gdel', k); if (!k) gLS('gdelAuto', null); resetModel(); gtButtons(); gStop(); gestures(true); };
+    b.onclick = () => { gLS('gdel', k); if (!k) gLS('gdelAuto', null); gPcBroken = false; resetModel(); gtButtons(); gStop(); gestures(true); };
     del.appendChild(b);
   });
   gtSens.innerHTML = '';
@@ -1995,7 +2045,7 @@ function gtRender() {
   const mod = /gotowy/.test(GSTATE.model) ? ok(GSTATE.model) : /błąd/.test(GSTATE.model) ? bad(GSTATE.model) : GSTATE.model;
   const why = e ? (e.why === 'ok' ? ok('widzę dłoń') : e.why === 'brak dłoni' ? 'nie widzę dłoni' : bad(e.why)) : '-';
   const rows = [['Kamera', cam], ['Model dłoni', mod], ['Dłoń', why], ['Układ', e && e.why === 'ok' ? POSE_PL[e.raw] || e.raw : '-'],
-    ['Analiza/s', e ? (e.fps < 5 ? bad(e.fps + ' (wolno: spróbuj Liczy: Procesor/GPU i czułość Większa)') : e.fps) : '-'], ['Ostatni gest', gtLast ? ok(gtLast) : '-']];
+    ['Analiza/s', e ? (e.fps < 5 ? bad(e.fps + ' (wolno: wybierz Liczy: Komputer)') : e.fps) : '-'], ['Ostatni gest', gtLast ? ok(gtLast) : '-']];
   gtDl.innerHTML = rows.map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join('');
   gtErr.textContent = GSTATE.err || '';
   if (performance.now() - gtLastT > 1200) gtBig.textContent = '';

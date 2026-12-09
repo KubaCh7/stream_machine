@@ -239,6 +239,98 @@ def mediapipe_plik(nazwa):
         return cel
 
 
+def log(msg):
+    print("  " + str(msg))
+
+
+# ---------------- Gesty liczone na komputerze ----------------
+# Slaby telefon (np. Redmi 9C) liczy model dloni ~6 razy/s. Telefon moze wysylac male klatki JPEG przez kabel,
+# a komputer liczy je tym samym modelem (pakiet "mediapipe" dla Pythona) w ~10 ms -> ~30 klatek/s.
+_GPC = {"lm": None, "state": "", "msg": "", "ts": 0}
+_GPC_LOCK = threading.Lock()
+
+
+def _gpc_instaluj():
+    _GPC.update(state="installing", msg="Instaluję pakiet mediapipe na komputerze (ok. 100 MB, kilka minut)…")
+    try:
+        r = subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "mediapipe"],
+                           capture_output=True, text=True, timeout=1800, creationflags=NO_WINDOW)
+        if r.returncode != 0:
+            ost = (r.stderr or r.stdout or "").strip().splitlines()[-1:] or ["?"]
+            _GPC.update(state="error", msg="Nie zainstalowano mediapipe: " + ost[0][:200])
+            return
+        _GPC.update(state="", msg="")
+    except Exception as e:
+        _GPC.update(state="error", msg=f"Nie zainstalowano mediapipe: {e}")
+
+
+_GPC_INIT = threading.Lock()
+
+
+def gesty_pc_model(instaluj=False):
+    """HandLandmarker na komputerze albo None (stan i opis w _GPC)."""
+    if _GPC["lm"]:
+        return _GPC["lm"]
+    with _GPC_INIT:   # kilka klatek naraz nie tworzy kilku modeli
+        return _gesty_pc_model(instaluj)
+
+
+def _gesty_pc_model(instaluj):
+    if _GPC["lm"]:
+        return _GPC["lm"]
+    if FROZEN:
+        _GPC.update(state="error", msg="Deck.exe tego nie umie: uruchom deck z Pythona (start.bat).")
+        return None
+    if _GPC["state"] == "installing":
+        return None
+    try:
+        import mediapipe  # noqa: F401
+        from mediapipe.tasks.python import vision
+        from mediapipe.tasks.python.core.base_options import BaseOptions
+    except Exception:
+        if instaluj:
+            threading.Thread(target=_gpc_instaluj, daemon=True).start()
+            _GPC["state"] = "installing"
+        else:
+            _GPC.update(state="missing", msg="Na komputerze brakuje pakietu mediapipe (deck zainstaluje go sam).")
+        return None
+    plik = mediapipe_plik("hand_landmarker.task")
+    if not plik:
+        _GPC.update(state="error", msg="Nie pobrano modelu dłoni (komputer potrzebuje internetu).")
+        return None
+    try:
+        opt = vision.HandLandmarkerOptions(base_options=BaseOptions(model_asset_path=str(plik)),
+                                           running_mode=vision.RunningMode.VIDEO, num_hands=1,
+                                           min_hand_detection_confidence=0.65, min_hand_presence_confidence=0.65,
+                                           min_tracking_confidence=0.5)
+        _GPC["lm"] = vision.HandLandmarker.create_from_options(opt)
+        _GPC.update(state="ready", msg="")
+    except Exception as e:
+        _GPC.update(state="error", msg=f"Model dłoni na komputerze nie ruszył: {e}"[:300])
+    return _GPC["lm"]
+
+
+def gesty_pc_klatka(jpg):
+    """JPEG z telefonu -> 21 punktow dloni [[x, y], ...] (0-1) albo None."""
+    import numpy as np
+    import cv2
+    import mediapipe as mp
+    lm = gesty_pc_model()
+    if not lm:
+        raise RuntimeError(_GPC["msg"] or "model niegotowy")
+    img = cv2.imdecode(np.frombuffer(jpg, np.uint8), cv2.IMREAD_COLOR)
+    if img is None:
+        raise ValueError("zla klatka")
+    rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+    with _GPC_LOCK:
+        ts = max(int(time.monotonic() * 1000), _GPC["ts"] + 1)   # czas klatek musi rosnac
+        _GPC["ts"] = ts
+        r = lm.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts)
+    if not r.hand_landmarks:
+        return None
+    return [[round(p.x, 4), round(p.y, 4)] for p in r.hand_landmarks[0]]
+
+
 # ---------------- Aplikacje z komputera (dodawane z telefonu) ----------------
 APPS_CACHE = {"t": 0.0, "list": []}
 APPS_LOCK = threading.Lock()
@@ -1223,13 +1315,22 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, "{}")
         LAST_SEEN[0] = time.time()
         ustawienia = self.path.startswith("/api/")
-        if n > (700_000 if ustawienia else 4096):          # ustawienia: obrazek ikony do ok. 500 KB
+        gest = self.path == "/gest/frame"
+        if n > (700_000 if ustawienia else 300_000 if gest else 4096):          # ustawienia: obrazek ikony do ok. 500 KB
             self.close_connection = True
             return self.send(413, '{"error":"za duzo danych"}')
         raw = self.rfile.read(n) if n else b""
         # Kazdy POST tylko z decka: wlasny Host/Origin + naglowek X-Deck (strona z internetu nie wysle go bez zgody CORS)
         if self.cross_site() or self.headers.get("X-Deck") != "1":
             return self.send(403, '{"error":"brak dostepu"}')
+        if gest:   # klatka z przedniej kamery telefonu -> punkty dloni policzone na komputerze
+            try:
+                return self.send(200, json.dumps({"lm": gesty_pc_klatka(raw)}))
+            except Exception as e:
+                return self.send(503, json.dumps({"error": str(e)[:300], "state": _GPC["state"]}, ensure_ascii=False))
+        if self.path.split("?")[0] == "/gest/pc":   # stan liczenia na komputerze (?install=1: doinstaluj pakiet)
+            ok = gesty_pc_model(instaluj="install=1" in self.path) is not None
+            return self.send(200, json.dumps({"ok": ok, "state": _GPC["state"], "msg": _GPC["msg"]}, ensure_ascii=False))
         if ustawienia:
             # Tylko strona ustawien decka: wlasny Host + naglowek X-Deck (inna strona nie wysle go bez zgody CORS)
             if not self.host_ok() or self.headers.get("X-Deck") != "1":
