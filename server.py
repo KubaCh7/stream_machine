@@ -1102,14 +1102,25 @@ def keep_adb_reverse(port):
     """Przekierowanie portu po kablu. adb uruchamiamy tylko gdy telefon sie nie odzywa
     (np. po przepieciu kabla) - gdy deck dziala, nie odpalamy co chwile adb.exe."""
     adb = adb_path()
+    bledy, reset = 0, 0.0
     while True:
         if time.time() - LAST_SEEN[0] > 6:
             try:
-                subprocess.run([adb, "reverse", f"tcp:{port}", f"tcp:{port}"],
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10,
-                               creationflags=NO_WINDOW)
+                r = subprocess.run([adb, "reverse", f"tcp:{port}", f"tcp:{port}"],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10,
+                                   creationflags=NO_WINDOW)
+                bledy = 0 if r.returncode == 0 else bledy + 1
             except (FileNotFoundError, subprocess.TimeoutExpired):
-                pass
+                bledy += 1
+            # Po starcie Windowsa adb bywa odpalony za wczesnie (zanim ruszy USB) i potem nie widzi telefonu:
+            # gdy przez ~15 s nie ma telefonu, restartujemy serwer adb (najwyzej raz na minute)
+            if bledy >= 5 and time.time() - reset > 60:
+                reset, bledy = time.time(), 0
+                try:
+                    subprocess.run([adb, "kill-server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                   timeout=10, creationflags=NO_WINDOW)
+                except (FileNotFoundError, subprocess.TimeoutExpired):
+                    pass
         time.sleep(3)
 
 
