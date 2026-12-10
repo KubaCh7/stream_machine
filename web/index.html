@@ -1714,7 +1714,7 @@ let G = null, HL = null, HLp = null;
 function gSay(t, ms = 900) { gbub.textContent = t; gbub.classList.add('show'); clearTimeout(gSay.t); gSay.t = setTimeout(() => gbub.classList.remove('show'), ms); buzz(12); }
 let HLdel = '';
 // Czym liczyc model: '' = sam wybierz (GPU, a jak nie dziala to CPU), 'GPU' albo 'CPU' (wybor w Tescie gestow)
-const gCal = () => { try { return JSON.parse(gLS('gcalib') || 'null'); } catch (e) { return null; } };   // dopasowanie do reki (ten telefon)
+const gCal = () => { if (typeof gtCal !== 'undefined' && gtCal) return null; try { return JSON.parse(gLS('gcalib2') || 'null'); } catch (e) { return null; } };   // dopasowanie do reki (ten telefon)
 const gLS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return ''; } };
 const gDelPref = () => gLS('gdel');
 // Auto: przy pierwszym uruchomieniu deck mierzy GPU i procesor na tym telefonie i zapamietuje szybszy (gdelAuto)
@@ -1744,7 +1744,7 @@ function GestureEngine(emit, aspect, sens, cal) {
     swipe: { win: 1400, maxDur: H ? 1400 : Lo ? 900 : 1200, minDx: H ? 0.6 : Lo ? 1.2 : 0.8, minSpeed: H ? 0.7 : Lo ? 1.6 : 1.0,
       dom: H ? 1.3 : Lo ? 2.2 : 1.5, lin: H ? 0.6 : Lo ? 0.8 : 0.7, cool: 700, oppLock: 1500, thumbMem: 700 },
     // kolko: kierunek ruchu czubka palca musi sie obrocic o "engage" stopni w czasie "within"; potem krok co "step" stopni
-    rot: { engage: H ? 220 : Lo ? 320 : 270, within: H ? 5000 : 4000, step: H ? 35 : Lo ? 60 : 45, minStep: 0.1, maxTurn: 150,
+    rot: { engage: H ? 220 : Lo ? 320 : 270, within: H ? 5000 : 4000, step: H ? 35 : Lo ? 60 : 45, minStep: 0.035, maxTurn: 150,
       cons: H ? 0.55 : Lo ? 0.75 : 0.65, idle: 900, mem: 700 },
     hold: H ? 400 : Lo ? 800 : 600, holdCool: 1500, gone: 700,
     // piesc: w gore i w dol (albo w dol i w gore) w ciagu "win" ms, kazdy odcinek co najmniej "dy" wielkosci dloni
@@ -1803,27 +1803,20 @@ function GestureEngine(emit, aspect, sens, cal) {
     const h = Math.atan2(dy, dx);
     if (tip.h == null) { tip.h = h; return; }
     const dh = wrap(h - tip.h) * 180 / Math.PI; tip.h = h;
-    // drapanie / machanie palcem: ruch co chwile zawraca (kierunek skacze o ~180 stopni). W kolku tak nie ma.
-    if (Math.abs(dh) > 110) { tip.flips = (tip.flips || []).filter(x => t - x <= 1200); tip.flips.push(t);
-      if (tip.flips.length >= 2) { rot = null; tip.noRot = t + 800; } }
-    if (tip.noRot && t < tip.noRot) return;
     if (Math.abs(dh) > R.maxTurn) return;                                 // zawrocenie albo skok sledzenia
-    if (!rot || t - rot.last > R.idle) rot = { on: false, hist: [], acc: 0, last: t, dir: 0, against: 0 };
+    if (!rot || t - rot.last > R.idle) rot = { on: false, hist: [], acc: 0, last: t };
     rot.last = t;
     if (!rot.on) {
-      rot.hist.push({ t, dh, x: tip.x, y: tip.y }); rot.hist = rot.hist.filter(q => t - q.t <= R.within);
+      rot.hist.push({ t, dh }); rot.hist = rot.hist.filter(q => t - q.t <= R.within);
       const sum = rot.hist.reduce((a, q) => a + q.dh, 0), abs = rot.hist.reduce((a, q) => a + Math.abs(q.dh), 0);
       if (Math.abs(sum) >= R.engage && Math.abs(sum) >= R.cons * abs) {   // jedno kolko w jedna strone = start (jak w BMW)
-        rot.on = true; rot.acc = 0; rot.dir = Math.sign(sum); emit(sum > 0 ? 'vol_up' : 'vol_down');
+        rot.on = true; rot.acc = 0; emit(sum > 0 ? 'vol_up' : 'vol_down');
       }
       return;
     }
-    // dalej krecisz w te sama strone = kolejne kroki; wyrazny ruch w druga strone konczy krecenie (bez skakania glosnosci)
-    if (dh * rot.dir < 0) { rot.against += -dh * rot.dir; if (rot.against > 90) { rot = null; return; } }
-    else rot.against = Math.max(0, rot.against - dh * rot.dir * 0.5);
-    rot.acc += dh * rot.dir;
-    while (rot.acc >= R.step) { rot.acc -= R.step; emit(rot.dir > 0 ? 'vol_up' : 'vol_down'); }
-    if (rot.acc < -R.step) rot.acc = -R.step;
+    rot.acc += dh;                                                        // dalej krecisz = kolejne kroki
+    while (rot.acc >= R.step) { rot.acc -= R.step; emit('vol_up'); }
+    while (rot.acc <= -R.step) { rot.acc += R.step; emit('vol_down'); }
   }
   function swipe(t, dir0, open) {
     const S = C.swipe, e = buf[buf.length - 1];
@@ -2123,12 +2116,13 @@ gtOn.onclick = () => { gtSave('gestures', !cfg.gestures); gtButtons(); };
 
 // ---------- Dopasowanie do reki: nagrywa Twoje gesty i zwykle ruchy, potem dobiera progi (osobno skip, kolko, piesc) ----------
 const CAL_STEPS = [
-  { say: 'Kółko palcem wskazującym w prawo, 2 razy', exp: 'vol_up', fam: 'rot', s: 7 },
-  { say: 'Kółko palcem w lewo, 2 razy', exp: 'vol_down', fam: 'rot', s: 7 },
-  { say: 'Kciuk w prawo i ruch ręki w prawo, 2 razy', exp: 'next', fam: 'swipe', s: 7 },
-  { say: 'Kciuk w lewo i ruch ręki w lewo, 2 razy', exp: 'prev', fam: 'swipe', s: 7 },
-  { say: 'Pięść: w górę i w dół, 2 razy', exp: 'fist', fam: 'fist', s: 7 },
-  { say: 'Teraz bez gestów: podrap się, sięgnij po kubek, pomachaj, ruszaj ręką jak zwykle', exp: null, s: 12 }];
+  { say: 'Kółko palcem wskazującym w prawo', exp: 'vol_up', fam: 'rot' },
+  { say: 'Kółko palcem w lewo', exp: 'vol_down', fam: 'rot' },
+  { say: 'Kciuk w prawo i ruch ręki w prawo', exp: 'next', fam: 'swipe' },
+  { say: 'Kciuk w lewo i ruch ręki w lewo', exp: 'prev', fam: 'swipe' },
+  { say: 'Pięść: w górę i w dół', exp: 'fist', fam: 'fist' },
+  { say: 'Teraz bez gestów: podrap się, sięgnij po kubek, pomachaj', exp: null, s: 10 }];
+const CAL_TIMES = 2, CAL_MAX = 15;   // gest 2 razy (krok konczy sie od razu po drugim), najwyzej 15 s
 const CAL_FAM = { rot: ['vol_up', 'vol_down'], swipe: ['next', 'prev'], fist: ['fist'] };
 const CAL_K = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.5];
 let gtCal = null;
@@ -2140,8 +2134,9 @@ function calRun(frames, k) {   // ile razy ktory gest przy danych mnoznikach
 function calFit(steps) {
   const out = {}, notes = [];
   for (const [fam, names] of Object.entries(CAL_FAM)) {
-    const pos = steps.filter(x => x.fam === fam), other = steps.filter(x => x.fam !== fam);
     const only = k => ({ [fam]: k });
+    // krok, w ktorym gestu nie dalo sie zlapac nawet przy najlatwiejszym progu (np. zle pokazany), pomijamy
+    const pos = steps.filter(x => x.fam === fam && (calRun(x.frames, only(CAL_K[0]))[x.exp] || 0) >= 1), other = steps.filter(x => x.fam !== fam);
     // najtrudniejszy prog, przy ktorym Twoje gesty jeszcze dzialaja
     let kPos = null;
     if (pos.length) for (const k of CAL_K) { if (pos.every(x => (calRun(x.frames, only(k))[x.exp] || 0) >= 1)) kPos = k; }
@@ -2159,16 +2154,30 @@ function calFit(steps) {
   return { cal: out, notes };
 }
 async function calStart() {
-  if (gtCal) { gtCal.stop = true; gtCal = null; gtStep.textContent = ''; gtCalInfo(); return; }
-  const me = gtCal = { steps: [], rec: null, stop: false };
+  if (gtCal) { gtCal.stop = true; gtCal = null; gtStep.textContent = ''; gtCalInfo(); gStop(); gestures(true); return; }
+  const me = gtCal = { steps: [], rec: null, stop: false, want: null, hits: 0, hitAt: 0 };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   gtest.querySelector('.gt-cal').textContent = 'Przerwij';
+  gStop(); gestures(true);   // podczas dopasowania zwykle progi (bez starego dopasowania)
   for (let i = 0; i < CAL_STEPS.length; i++) {
-    const st = CAL_STEPS[i];
-    for (let c = 3; c > 0; c--) { if (me.stop) return; gtStep.textContent = (i + 1) + '/' + CAL_STEPS.length + ': ' + st.say + ' (za ' + c + ')'; await wait(1000); }
-    me.rec = [];
-    for (let c = st.s; c > 0; c--) { if (me.stop) return; gtStep.textContent = '● ' + st.say + ' · ' + c; await wait(1000); }
-    me.steps.push({ say: st.say, exp: st.exp, fam: st.fam, frames: me.rec }); me.rec = null;
+    const st = CAL_STEPS[i], head = (i + 1) + '/' + CAL_STEPS.length + ': ';
+    for (let c = 2; c > 0; c--) { if (me.stop) return; gtStep.textContent = head + st.say + ' (za ' + c + ')'; await wait(1000); }
+    me.rec = []; me.hits = 0; me.hitAt = 0; me.countAt = 0; me.want = st.exp;
+    const t0 = performance.now();
+    if (st.exp) {
+      // krok konczy sie, gdy gest wyjdzie 2 razy (nie trzeba czekac do konca); gdy nie wychodzi, po 15 s idziemy dalej
+      while (me.hits < CAL_TIMES && performance.now() - t0 < CAL_MAX * 1000) {
+        if (me.stop) return;
+        const left = Math.ceil(CAL_MAX - (performance.now() - t0) / 1000);
+        gtStep.textContent = '● ' + head + st.say + ' · ' + me.hits + '/' + CAL_TIMES + (left <= 5 ? ' · ' + left + ' s' : '');
+        await wait(150);
+      }
+      gtStep.textContent = me.hits >= CAL_TIMES ? '✓ ' + st.say + ': złapane' : '… nie złapałem, idziemy dalej (i tak się przyda)';
+      await wait(me.hits >= CAL_TIMES ? 700 : 1200);   // ostatnie klatki ruchu jeszcze sie nagrywaja
+    } else {
+      for (let c = st.s; c > 0; c--) { if (me.stop) return; gtStep.textContent = '● ' + head + st.say + ' · ' + c; await wait(1000); }
+    }
+    me.steps.push({ say: st.say, exp: st.exp, fam: st.fam, hits: me.hits, frames: me.rec }); me.rec = null; me.want = null;
   }
   gtStep.textContent = 'Liczę…'; await wait(50);
   const seen = me.steps.filter(x => x.frames.some(f => f[1])).length;
@@ -2176,12 +2185,13 @@ async function calStart() {
   if (seen < me.steps.length - 1) msg = 'Kamera prawie nie widziała dłoni. Popraw światło i odległość, spróbuj jeszcze raz.';
   else {
     const { cal, notes } = calFit(me.steps);
-    gLS('gcalib', JSON.stringify(Object.assign({ at: Date.now() }, cal)));
+    gtCal = null;
+    gLS('gcalib2', JSON.stringify(Object.assign({ at: Date.now() }, cal)));
     msg = 'Gotowe. ' + (notes.length ? notes.join('; ') + '.' : 'Wszystkie gesty dopasowane.');
   }
   // nagranie idzie na komputer (folder gesty_nagrania), zeby mozna bylo sprawdzic gesty na prawdziwych ruchach
   fetch('/gest/rec', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sens: cfg && cfg.gesture_sens, aspect: GSTATE.aspect, cal: gCal(), steps: me.steps }) }).catch(() => {});
+    body: JSON.stringify({ sens: cfg && cfg.gesture_sens, aspect: GSTATE.aspect, cal: (gtCal = null, gCal()), steps: me.steps }) }).catch(() => {});
   gtCal = null; gtStep.textContent = ''; gtCalInfo(msg);
   gStop(); gestures(true);   // nowy silnik z nowymi progami
 }
@@ -2191,7 +2201,7 @@ function gtCalInfo(msg) {
   i.innerHTML = '';
   if (msg) { i.textContent = msg + ' '; }
   else i.textContent = c ? 'dopasowane (skip ×' + (c.swipe || 1) + ', kółko ×' + (c.rot || 1) + ', pięść ×' + (c.fist || 1) + ') ' : 'Pokaż każdy gest po 2 razy, ok. 1 min ';
-  if (c) { const x = mk('button', '', 'Wyczyść'); x.onclick = () => { gLS('gcalib', null); gtCalInfo(); gStop(); gestures(true); }; i.appendChild(x); }
+  if (c) { const x = mk('button', '', 'Wyczyść'); x.onclick = () => { gLS('gcalib2', null); gtCalInfo(); gStop(); gestures(true); }; i.appendChild(x); }
 }
 gtest.querySelector('.gt-cal').onclick = calStart;
 gtest.querySelector('.gt-close').onclick = closeGTest;
@@ -2210,7 +2220,10 @@ function gtRender() {
 function openGTest() {
   if (GTEST) return;
   GTEST = {
-    last(a) { gtLast = GNAME[a] || a; gtLastT = performance.now(); gtBig.textContent = gtLast; },
+    last(a) {
+      if (gtCal && gtCal.want === a) {   // kolko daje kilka krokow: liczymy nowe kolko albo co 1,5 s ciaglego krecenia
+        const n = performance.now(); if (n - gtCal.hitAt > 1100 || n - gtCal.countAt > 1500) { gtCal.hits++; gtCal.countAt = n; } gtCal.hitAt = n; }
+      gtLast = GNAME[a] || a; gtLastT = performance.now(); gtBig.textContent = gtLast; },
     frame(v, r, eng, t) {
       gtInfo = eng.dbg;
       if (gtCal && gtCal.rec) { const L0 = r && r.landmarks && r.landmarks[0];
