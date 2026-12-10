@@ -1741,8 +1741,8 @@ function GestureEngine(emit, aspect, sens) {
     swipe: { win: 1400, maxDur: H ? 1400 : Lo ? 900 : 1200, minDx: H ? 0.6 : Lo ? 1.2 : 0.8, minSpeed: H ? 0.7 : Lo ? 1.6 : 1.0,
       dom: H ? 1.3 : Lo ? 2.2 : 1.5, lin: H ? 0.6 : Lo ? 0.8 : 0.7, cool: 700, oppLock: 1500, thumbMem: 700 },
     // kolko: kierunek ruchu czubka palca musi sie obrocic o "engage" stopni w czasie "within"; potem krok co "step" stopni
-    rot: { engage: H ? 220 : Lo ? 320 : 270, within: H ? 5000 : 4000, step: H ? 35 : Lo ? 60 : 45, minStep: 0.12, maxTurn: 120,
-      cons: H ? 0.5 : Lo ? 0.7 : 0.58, idle: 900, mem: 700, cv: H ? 0.5 : Lo ? 0.33 : 0.42 },
+    rot: { engage: H ? 220 : Lo ? 320 : 270, within: H ? 5000 : 4000, step: H ? 35 : Lo ? 60 : 45, minStep: 0.035, maxTurn: 150,
+      cons: H ? 0.55 : Lo ? 0.75 : 0.65, idle: 900, mem: 700 },
     hold: H ? 400 : Lo ? 800 : 600, holdCool: 1500, gone: 700,
     // piesc: w gore i w dol (albo w dol i w gore) w ciagu "win" ms, kazdy odcinek co najmniej "dy" wielkosci dloni
     fist: { win: H ? 1600 : 1300, dy: H ? 0.45 : Lo ? 0.8 : 0.6, dom: 1.3, mem: 500, cool: 1500 } };
@@ -1783,19 +1783,11 @@ function GestureEngine(emit, aspect, sens) {
     return 'NONE';
   }
   function lost() { buf = []; since = null; rot = null; tip = null; holdT = null; holdDone = false; pose = rawPose = 'NONE'; poseN = 0; }
-  // Czy slad palca to kolko: punkty w podobnej odleglosci od srodka (wedrujaca reka tak nie wyglada) i niezbyt malutkie
-  function round(h, P) {
-    const n = h.length; if (n < 5) return false;
-    const cx = h.reduce((a, q) => a + q.x, 0) / n, cy = h.reduce((a, q) => a + q.y, 0) / n;
-    const r = h.map(q => Math.hypot(q.x - cx, q.y - cy)), m = r.reduce((a, b) => a + b, 0) / n;
-    const sd = Math.sqrt(r.reduce((a, b) => a + (b - m) * (b - m), 0) / n);
-    return m >= 0.15 * P && sd / m <= C.rot.cv;
-  }
   // Kolko bez szukania srodka: liczymy, o ile obraca sie kierunek ruchu czubka palca (pelne kolko = 360 stopni)
   function rotation(t, L, P) {
     const R = C.rot, f = L[8];
     if (!tip) { tip = { x: f.x, y: f.y, ax: f.x, ay: f.y, h: null }; return; }
-    const k = Math.min(1, 0.35 * dtE / 33 + 0.15); tip.x += (f.x - tip.x) * k; tip.y += (f.y - tip.y) * k;   // wygladzenie drgan (mniejsze, gdy klatek malo)
+    const k = Math.min(1, 0.6 * dtE / 33 + 0.2); tip.x += (f.x - tip.x) * k; tip.y += (f.y - tip.y) * k;   // wygladzenie drgan (mniejsze, gdy klatek malo)
     const dx = tip.x - tip.ax, dy = tip.y - tip.ay;
     if (Math.hypot(dx, dy) < R.minStep * P) return;                       // za maly ruch: czekamy, az palec sie przesunie
     tip.ax = tip.x; tip.ay = tip.y;
@@ -1808,7 +1800,7 @@ function GestureEngine(emit, aspect, sens) {
     if (!rot.on) {
       rot.hist.push({ t, dh, x: tip.x, y: tip.y }); rot.hist = rot.hist.filter(q => t - q.t <= R.within);
       const sum = rot.hist.reduce((a, q) => a + q.dh, 0), abs = rot.hist.reduce((a, q) => a + Math.abs(q.dh), 0);
-      if (Math.abs(sum) >= R.engage && Math.abs(sum) >= R.cons * abs && round(rot.hist, P)) {   // jedno kolko w jedna strone = start (jak w BMW)
+      if (Math.abs(sum) >= R.engage && Math.abs(sum) >= R.cons * abs) {   // jedno kolko w jedna strone = start (jak w BMW)
         rot.on = true; rot.acc = 0; rot.dir = Math.sign(sum); emit(sum > 0 ? 'vol_up' : 'vol_down');
       }
       return;
@@ -1820,12 +1812,6 @@ function GestureEngine(emit, aspect, sens) {
     while (rot.acc >= R.step) { rot.acc -= R.step; emit(rot.dir > 0 ? 'vol_up' : 'vol_down'); }
     if (rot.acc < -R.step) rot.acc = -R.step;
   }
-  // Dlon chwile stala przed ruchem (celowy gest, a nie wedrujaca reka)
-  function restBefore(b, i, P) {
-    const s = b[i], win = Math.max(300, 2.2 * dtE), pre = buf.filter(q => q.t < s.t && s.t - q.t <= win);
-    if (!pre.length) return since != null && s.t - since <= win;   // dlon dopiero weszla w kadr: tez sie liczy
-    return pre.every(q => Math.hypot(q.x - s.x, q.y - s.y) <= 0.18 * P);
-  }
   function swipe(t, dir0, open) {
     const S = C.swipe, e = buf[buf.length - 1];
     const b = buf.filter(q => e.t - q.t <= Math.max(S.maxDur, 5 * dtE)); if (b.length < 2) return false;
@@ -1835,7 +1821,7 @@ function GestureEngine(emit, aspect, sens) {
     if (dir0) { for (let i = 1; i < b.length - 1; i++) if ((b[i].x - b[i0].x) * dir0 < 0) i0 = i; }
     else { for (let i = 1; i < b.length - 1; i++) if (Math.abs(e.x - b[i].x) > Math.abs(e.x - b[i0].x)) i0 = i; }
     const s = b[i0], dur = e.t - s.t;
-    if (dur <= 0 || !restBefore(b, i0, s.P)) return false;
+    if (dur <= 0) return false;
     const gap = Math.max(700, 3 * dtE);   // dlon zgubiona na chwile w szybkim ruchu: ruch dalej sie liczy
     for (let i = i0 + 1; i < b.length; i++) if (b[i].t - b[i - 1].t > gap) return false;
     const mm = open ? 1.4 : 1;                     // otwarta dlon: dluzszy ruch (mniej przypadkow)
@@ -1860,7 +1846,7 @@ function GestureEngine(emit, aspect, sens) {
     const xs = b.map(q => q.x), wx = (Math.max(...xs) - Math.min(...xs)) / P;
     const up = (y0 - b[lo].y) / P, back = (y1 - b[lo].y) / P;            // w gore, potem w dol
     const down = (b[hi].y - y0) / P, back2 = (b[hi].y - y1) / P;         // albo w dol, potem w gore
-    const ok = ((up >= F.dy && back >= F.dy && lo > 0 && lo < b.length - 1) || (down >= F.dy && back2 >= F.dy && hi > 0 && hi < b.length - 1)) && restBefore(b, 0, P);
+    const ok = ((up >= F.dy && back >= F.dy && lo > 0 && lo < b.length - 1) || (down >= F.dy && back2 >= F.dy && hi > 0 && hi < b.length - 1));
     if (!ok || Math.max(up, down) < F.dom * wx) return false;            // ruch glownie pionowy
     emit('fist'); cool = t + F.cool; buf = [];
     return true;
