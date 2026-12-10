@@ -1671,7 +1671,7 @@ def _rewizja():
 
 
 def auto_aktualizacja(server):
-    """Raz po starcie i potem co 24 h git pull (wylaczenie: "auto_update": false w config.json).
+    """Raz po starcie i potem co 10 min git pull (wylaczenie: "auto_update": false w config.json).
     Strona i ustawienia odswiezaja sie same; po zmianie plikow .py serwer uruchamia sie od nowa."""
     if FROZEN or not (ROOT / ".git").exists():
         return
@@ -1681,7 +1681,7 @@ def auto_aktualizacja(server):
         time.sleep(10)
         try:
             if time.time() >= nastepny:
-                nastepny = time.time() + 24 * 3600
+                nastepny = time.time() + 600
                 if load_config().get("auto_update", True):
                     aktualizuj()
             teraz = _rewizja()          # zmiana po pull (z tego watku albo z przycisku w ustawieniach)

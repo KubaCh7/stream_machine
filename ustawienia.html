@@ -842,7 +842,7 @@ function vDeck(data) {
         catch (e) { setStatus('Brak połączenia z deckiem.', true); }
         b.disabled = false; });
       r.appendChild(b); return r; })(),
-    switchRow('Automatycznie raz dziennie', 'Sprawdza po włączeniu komputera i potem co 24 godziny', OPTIONS.auto_update !== false, v => setOption('auto_update', v)));
+    switchRow('Automatycznie', 'Sprawdza po włączeniu komputera i potem co 10 minut. Deck sam się przeładuje', OPTIONS.auto_update !== false, v => setOption('auto_update', v)));
   const foot = el('div', 'sec'); foot.appendChild(el('p', 'note', 'Zmiany zapisują się same. Telefon wczyta je od razu.'));
   const hd = data && data.inline ? head(null, 'Cały deck') : head(null, 'Ustawienia decka', null, doneBtn());
   return [hd, look, volSec, gest, flash, bats, grp, adv, upd, foot];
