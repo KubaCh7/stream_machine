@@ -10,3 +10,4 @@ dist/
 *.spec
 spotify_token.json
 mediapipe/
+gesty_nagrania/

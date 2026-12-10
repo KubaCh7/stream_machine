@@ -1328,7 +1328,8 @@ class Handler(BaseHTTPRequestHandler):
         LAST_SEEN[0] = time.time()
         ustawienia = self.path.startswith("/api/")
         gest = self.path == "/gest/frame"
-        if n > (700_000 if ustawienia else 300_000 if gest else 4096):          # ustawienia: obrazek ikony do ok. 500 KB
+        rec = self.path == "/gest/rec"
+        if n > (700_000 if ustawienia else 300_000 if gest else 4_000_000 if rec else 4096):          # ustawienia: obrazek ikony do ok. 500 KB
             self.close_connection = True
             return self.send(413, '{"error":"za duzo danych"}')
         raw = self.rfile.read(n) if n else b""
@@ -1340,6 +1341,22 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, json.dumps({"lm": gesty_pc_klatka(raw)}))
             except Exception as e:
                 return self.send(503, json.dumps({"error": str(e)[:300], "state": _GPC["state"]}, ensure_ascii=False))
+        if rec:   # nagranie z "Dopasuj do mojej reki": zapis na komputerze (do sprawdzania gestow na prawdziwych ruchach)
+            try:
+                d = json.loads(raw)
+                if not isinstance(d, dict) or not isinstance(d.get("steps"), list):
+                    raise ValueError
+                folder = ROOT / "gesty_nagrania"
+                folder.mkdir(exist_ok=True)
+                plik = folder / time.strftime("kalibracja-%Y%m%d-%H%M%S.json")
+                plik.write_text(json.dumps(d), encoding="utf-8")
+                stare = sorted(folder.glob("kalibracja-*.json"))[:-20]   # trzymamy 20 ostatnich
+                for f in stare:
+                    f.unlink()
+                log(f"Gesty: zapisano nagranie {plik.name}")
+                return self.send(200, json.dumps({"ok": True, "file": plik.name}))
+            except (ValueError, OSError) as e:
+                return self.send(400, json.dumps({"error": f"zle nagranie: {e}"[:200]}))
         if self.path == "/gest/fist":   # gest piesci: przycisk decka albo wlasny adres z ustawien (adres bierzemy z configu, nie od telefonu)
             cfg = load_config()
             cel = cfg.get("gesture_fist", "")

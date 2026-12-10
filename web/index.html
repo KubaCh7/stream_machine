@@ -701,6 +701,8 @@
   #gtest video { display: block; max-width: 100%; max-height: calc(100vh - 28px); transform: scaleX(-1); }   /* lustro, jak w selfie; plynne 30 kl/s */
   #gtest canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   #gtest .gt-big { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 22px; font-weight: 700; text-shadow: 0 1px 6px #000; }
+  #gtest .gt-step { position: absolute; left: 8px; right: 8px; top: 8px; text-align: center; font-size: 18px; font-weight: 700; text-shadow: 0 1px 6px #000; }
+  #gtest .gt-step:empty { display: none; }
   #gtest .gt-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
   #gtest h2 { margin: 0; font-size: 17px; }
   #gtest dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
@@ -1712,6 +1714,7 @@ let G = null, HL = null, HLp = null;
 function gSay(t, ms = 900) { gbub.textContent = t; gbub.classList.add('show'); clearTimeout(gSay.t); gSay.t = setTimeout(() => gbub.classList.remove('show'), ms); buzz(12); }
 let HLdel = '';
 // Czym liczyc model: '' = sam wybierz (GPU, a jak nie dziala to CPU), 'GPU' albo 'CPU' (wybor w Tescie gestow)
+const gCal = () => { try { return JSON.parse(gLS('gcalib') || 'null'); } catch (e) { return null; } };   // dopasowanie do reki (ten telefon)
 const gLS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return ''; } };
 const gDelPref = () => gLS('gdel');
 // Auto: przy pierwszym uruchomieniu deck mierzy GPU i procesor na tym telefonie i zapamietuje szybszy (gdelAuto)
@@ -1733,7 +1736,7 @@ async function handModel(cpu) {
 }
 
 // Silnik gestow: dostaje punkty dloni z kazdej klatki, wola emit('next'|'prev'|'vol_up'|'vol_down'|'play_pause')
-function GestureEngine(emit, aspect, sens) {
+function GestureEngine(emit, aspect, sens, cal) {
   // Gesty jak w BMW: kolko palcem wskazujacym = glosnosc (zgodnie z zegarem glosniej), kciuk w bok + ruch w te strone = utwor,
   // dwa palce (V) przytrzymane = pauza. Czulosc: high = latwiej (slaby telefon, gorsze swiatlo), low = trudniej.
   const H = sens === 'high', Lo = sens === 'low';
@@ -1741,11 +1744,17 @@ function GestureEngine(emit, aspect, sens) {
     swipe: { win: 1400, maxDur: H ? 1400 : Lo ? 900 : 1200, minDx: H ? 0.6 : Lo ? 1.2 : 0.8, minSpeed: H ? 0.7 : Lo ? 1.6 : 1.0,
       dom: H ? 1.3 : Lo ? 2.2 : 1.5, lin: H ? 0.6 : Lo ? 0.8 : 0.7, cool: 700, oppLock: 1500, thumbMem: 700 },
     // kolko: kierunek ruchu czubka palca musi sie obrocic o "engage" stopni w czasie "within"; potem krok co "step" stopni
-    rot: { engage: H ? 220 : Lo ? 320 : 270, within: H ? 5000 : 4000, step: H ? 35 : Lo ? 60 : 45, minStep: 0.035, maxTurn: 150,
+    rot: { engage: H ? 220 : Lo ? 320 : 270, within: H ? 5000 : 4000, step: H ? 35 : Lo ? 60 : 45, minStep: 0.1, maxTurn: 150,
       cons: H ? 0.55 : Lo ? 0.75 : 0.65, idle: 900, mem: 700 },
     hold: H ? 400 : Lo ? 800 : 600, holdCool: 1500, gone: 700,
     // piesc: w gore i w dol (albo w dol i w gore) w ciagu "win" ms, kazdy odcinek co najmniej "dy" wielkosci dloni
     fist: { win: H ? 1600 : 1300, dy: H ? 0.45 : Lo ? 0.8 : 0.6, dom: 1.3, mem: 500, cool: 1500 } };
+  // Dopasowanie do reki uzytkownika (Test gestow -> Dopasuj): mnozniki progow, >1 = trudniej, <1 = latwiej
+  cal = cal || {};
+  const kS = +cal.swipe || 1, kR = +cal.rot || 1, kF = +cal.fist || 1;
+  C.swipe.minDx *= kS; C.swipe.minSpeed *= kS;
+  C.rot.engage = Math.max(160, Math.min(345, C.rot.engage * kR));
+  C.fist.dy *= kF;
   let dtE = 33, lt = 0;
   const slow = () => dtE > 180;
   this.dbg = { pose: 'NONE', raw: 'NONE', P: 0, why: 'brak dłoni', fps: 0 };
@@ -1794,6 +1803,10 @@ function GestureEngine(emit, aspect, sens) {
     const h = Math.atan2(dy, dx);
     if (tip.h == null) { tip.h = h; return; }
     const dh = wrap(h - tip.h) * 180 / Math.PI; tip.h = h;
+    // drapanie / machanie palcem: ruch co chwile zawraca (kierunek skacze o ~180 stopni). W kolku tak nie ma.
+    if (Math.abs(dh) > 110) { tip.flips = (tip.flips || []).filter(x => t - x <= 1200); tip.flips.push(t);
+      if (tip.flips.length >= 2) { rot = null; tip.noRot = t + 800; } }
+    if (tip.noRot && t < tip.noRot) return;
     if (Math.abs(dh) > R.maxTurn) return;                                 // zawrocenie albo skok sledzenia
     if (!rot || t - rot.last > R.idle) rot = { on: false, hist: [], acc: 0, last: t, dir: 0, against: 0 };
     rot.last = t;
@@ -1835,6 +1848,24 @@ function GestureEngine(emit, aspect, sens) {
     emit(dir === 'right' ? 'next' : 'prev');
     cool = t + S.cool; lockDir = dir; lockUntil = t + S.oppLock; armedSwipe = false; buf = [];
     return true;
+  }
+  // Drapanie sie, machanie, krecenie reka: kilka zawrocen w krotkim czasie. Wtedy skip i piesc nie dzialaja (kolko dalej tak).
+  // Celowy gest to jeden ruch (skip) albo gora-dol (piesc): najwyzej 1-2 zawrocenia.
+  let fidgetUntil = 0;
+  function fidget(t, P) {
+    const b = buf.filter(q => t - q.t <= 1200), h = 0.12 * P;
+    let n = 0;
+    for (const ax of ['x', 'y']) {
+      let ext = b.length ? b[0][ax] : 0, dir = 0;
+      for (const q of b) {
+        const v = q[ax];
+        if (dir >= 0 && v > ext) ext = v; else if (dir <= 0 && v < ext) ext = v;
+        if (dir >= 0 && ext - v > h) { if (dir > 0) n++; dir = -1; ext = v; }
+        else if (dir <= 0 && v - ext > h) { if (dir < 0) n++; dir = 1; ext = v; }
+      }
+    }
+    if (n >= 4) fidgetUntil = t + 600;
+    return t < fidgetUntil;
   }
   // Piesc (jak na obrazku) i ruch w gore i w dol: szukamy w historii srodka dloni szczytu i powrotu
   function fistUpDown(t) {
@@ -1884,6 +1915,7 @@ function GestureEngine(emit, aspect, sens) {
     if (pose === 'POINT' || t - pointAt < C.rot.mem) { rotation(t, L, P); return true; }
     tip = null; rot = null;
     if (t < cool) return true;
+    if (fidget(t, P)) return true;
     if (!armedSwipe && sp < 0.8) { armedSwipe = true; buf = buf.slice(-1); }   // nowy gest liczy sie od zatrzymania, nie od konca poprzedniego
     // kciuk w bok teraz albo przed chwila (rozmazana klatka w ruchu)
     if (armedSwipe && t - thumbAt < C.swipe.thumbMem && thumbDir && swipe(t, thumbDir)) return true;
@@ -1977,7 +2009,8 @@ async function gestures(on) {
   if (me.dead) { stream.getTracks().forEach(t => t.stop()); return; }
   const v = mk('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.srcObject = stream; v.play().catch(() => {});
   const st = stream.getVideoTracks()[0].getSettings(); GSTATE.fps = st.frameRate || 0;
-  const eng = new GestureEngine(gEmit, (st.width && st.height) ? st.width / st.height : 4 / 3, cfg && cfg.gesture_sens);
+  const eng = new GestureEngine(gEmit, (st.width && st.height) ? st.width / st.height : 4 / 3, cfg && cfg.gesture_sens, gCal());
+  GSTATE.aspect = (st.width && st.height) ? st.width / st.height : 4 / 3;
   let timer = 0, lastTs = 0, hand = false, fails = 0;
   if (pc) {   // ---- liczy komputer: klatka 256 px JPEG -> POST /gest/frame -> 21 punktow; do 2 klatek w drodze naraz
     const cv = document.createElement('canvas'), cx = cv.getContext('2d');
@@ -2003,7 +2036,7 @@ async function gestures(on) {
             lastDone = now;
             const L = d.lm ? d.lm.map(p => ({ x: p[0], y: p[1], z: p[2] || 0 })) : null;
             const seen = eng.update(L, now);
-            if (GTEST) GTEST.frame(v, { landmarks: L ? [L] : [] }, eng);
+            if (GTEST) GTEST.frame(v, { landmarks: L ? [L] : [] }, eng, now);
             if (seen !== hand) { hand = seen; gdot.className = hand ? 'on hand' : 'on'; }
           })
           .catch(() => { done(); if (++pcFails > 15 && !me.dead) { gPcBroken = true; gRestart(); } });
@@ -2042,7 +2075,7 @@ async function gestures(on) {
         else if (fails > 8) GSTATE.err = 'Model dłoni się wywala: ' + String(e && e.message || e).slice(0, 80);
       }
     }
-    if (GTEST) GTEST.frame(v, r, eng);
+    if (GTEST) GTEST.frame(v, r, eng, lastTs);
     if (seen !== hand) { hand = seen; gdot.className = hand ? 'on hand' : 'on'; }
     // Z dlonia (i w tescie): kolejna klatka od razu po poprzedniej, tak szybko, jak telefon liczy.
     // Bez dloni 10 klatek/s, zeby poczatek gestu nie umykal (tryb lekki: 5/s)
@@ -2056,12 +2089,13 @@ document.addEventListener('visibilitychange', () => gestures(cfg && cfg.gestures
 
 // ---------- Ekran "Test gestow" (stukniecie kropki gestow albo Ustawienia -> Gesty -> Testuj) ----------
 const gtest = mk('div'); gtest.id = 'gtest'; document.body.appendChild(gtest);
-gtest.innerHTML = '<div class="gt-cam"><div class="gt-view"><canvas></canvas></div><div class="gt-big"></div></div><div class="gt-side"><h2>Test gestów</h2><dl></dl>'
+gtest.innerHTML = '<div class="gt-cam"><div class="gt-view"><canvas></canvas></div><div class="gt-step"></div><div class="gt-big"></div></div><div class="gt-side"><h2>Test gestów</h2><dl></dl>'
+  + '<div class="gt-row"><button class="gt-cal">Dopasuj do mojej ręki</button><span class="gt-calinfo"></span></div>'
   + '<div class="gt-err"></div><div class="gt-row">Czułość: <span class="gt-sens"></span></div><div class="gt-row">Liczy: <span class="gt-del"></span></div>'
   + '<div class="gt-row"><button class="gt-on"></button><button class="gt-close">Zamknij</button></div>'
   + '<div class="gt-help">Dłoń 30-60 cm od przedniej kamery, dobre światło. Pięść z kciukiem w prawo i ruch w prawo = następny (kciuk w lewo, ruch w lewo = poprzedni); zapas: machnięcie otwartą dłonią. '
   + 'Kółko palcem wskazującym: zgodnie z zegarem głośniej, przeciwnie ciszej. Dwa palce (V) przytrzymane = pauza/graj. Pięść w górę i w dół = apka/strona z ustawień. W teście gesty tylko się pokazują, nic nie wysyłają.</div></div>';
-const gtCan = gtest.querySelector('canvas'), gtCtx = gtCan.getContext('2d'), gtBig = gtest.querySelector('.gt-big');
+const gtCan = gtest.querySelector('canvas'), gtCtx = gtCan.getContext('2d'), gtBig = gtest.querySelector('.gt-big'), gtStep = gtest.querySelector('.gt-step');
 const gtDl = gtest.querySelector('dl'), gtErr = gtest.querySelector('.gt-err'), gtOn = gtest.querySelector('.gt-on'), gtSens = gtest.querySelector('.gt-sens');
 const POSE_PL = { THUMB: 'kciuk w bok', OPEN: 'otwarta dłoń', POINT: 'palec wskazujący', VICTORY: 'znak V', FIST: 'pięść', NONE: 'inny układ' };
 const HAND_LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
@@ -2086,6 +2120,80 @@ function gtButtons() {
   });
 }
 gtOn.onclick = () => { gtSave('gestures', !cfg.gestures); gtButtons(); };
+
+// ---------- Dopasowanie do reki: nagrywa Twoje gesty i zwykle ruchy, potem dobiera progi (osobno skip, kolko, piesc) ----------
+const CAL_STEPS = [
+  { say: 'Kółko palcem wskazującym w prawo, 2 razy', exp: 'vol_up', fam: 'rot', s: 7 },
+  { say: 'Kółko palcem w lewo, 2 razy', exp: 'vol_down', fam: 'rot', s: 7 },
+  { say: 'Kciuk w prawo i ruch ręki w prawo, 2 razy', exp: 'next', fam: 'swipe', s: 7 },
+  { say: 'Kciuk w lewo i ruch ręki w lewo, 2 razy', exp: 'prev', fam: 'swipe', s: 7 },
+  { say: 'Pięść: w górę i w dół, 2 razy', exp: 'fist', fam: 'fist', s: 7 },
+  { say: 'Teraz bez gestów: podrap się, sięgnij po kubek, pomachaj, ruszaj ręką jak zwykle', exp: null, s: 12 }];
+const CAL_FAM = { rot: ['vol_up', 'vol_down'], swipe: ['next', 'prev'], fist: ['fist'] };
+const CAL_K = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.5];
+let gtCal = null;
+function calRun(frames, k) {   // ile razy ktory gest przy danych mnoznikach
+  const c = {}, e = new GestureEngine(a => { c[a] = (c[a] || 0) + 1; }, GSTATE.aspect || 4 / 3, cfg && cfg.gesture_sens, k);
+  for (const [t, L] of frames) e.update(L ? L.map(p => ({ x: p[0], y: p[1], z: p[2] })) : null, t);
+  return c;
+}
+function calFit(steps) {
+  const out = {}, notes = [];
+  for (const [fam, names] of Object.entries(CAL_FAM)) {
+    const pos = steps.filter(x => x.fam === fam), other = steps.filter(x => x.fam !== fam);
+    const only = k => ({ [fam]: k });
+    // najtrudniejszy prog, przy ktorym Twoje gesty jeszcze dzialaja
+    let kPos = null;
+    if (pos.length) for (const k of CAL_K) { if (pos.every(x => (calRun(x.frames, only(k))[x.exp] || 0) >= 1)) kPos = k; }
+    // najlatwiejszy prog, przy ktorym zwykle ruchy (i inne gesty) go nie odpalaja
+    let kNeg = null;
+    for (const k of CAL_K) { if (other.every(x => names.every(n => !calRun(x.frames, only(k))[n]))) { kNeg = k; break; } }
+    const pl = { rot: 'kółko', swipe: 'skip', fist: 'pięść' }[fam];
+    if (kPos == null) { notes.push(pl + ': nie złapałem gestu, zostaje jak było'); continue; }
+    // duzy zapas: gest ma wchodzic, nawet gdy zrobisz go slabiej niz przy dopasowaniu; trudniej tylko tyle, ile trzeba na zwykle ruchy
+    let k = Math.min(kPos * 0.6, 1.2);
+    if (kNeg != null && kNeg > k) k = Math.min(kNeg, kPos);
+    if (kNeg == null || kNeg > kPos) notes.push(pl + ': zwykłe ruchy czasem go odpalają');
+    out[fam] = Math.round(Math.max(0.5, Math.min(2.5, k)) * 100) / 100;
+  }
+  return { cal: out, notes };
+}
+async function calStart() {
+  if (gtCal) { gtCal.stop = true; gtCal = null; gtStep.textContent = ''; gtCalInfo(); return; }
+  const me = gtCal = { steps: [], rec: null, stop: false };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  gtest.querySelector('.gt-cal').textContent = 'Przerwij';
+  for (let i = 0; i < CAL_STEPS.length; i++) {
+    const st = CAL_STEPS[i];
+    for (let c = 3; c > 0; c--) { if (me.stop) return; gtStep.textContent = (i + 1) + '/' + CAL_STEPS.length + ': ' + st.say + ' (za ' + c + ')'; await wait(1000); }
+    me.rec = [];
+    for (let c = st.s; c > 0; c--) { if (me.stop) return; gtStep.textContent = '● ' + st.say + ' · ' + c; await wait(1000); }
+    me.steps.push({ say: st.say, exp: st.exp, fam: st.fam, frames: me.rec }); me.rec = null;
+  }
+  gtStep.textContent = 'Liczę…'; await wait(50);
+  const seen = me.steps.filter(x => x.frames.some(f => f[1])).length;
+  let msg;
+  if (seen < me.steps.length - 1) msg = 'Kamera prawie nie widziała dłoni. Popraw światło i odległość, spróbuj jeszcze raz.';
+  else {
+    const { cal, notes } = calFit(me.steps);
+    gLS('gcalib', JSON.stringify(Object.assign({ at: Date.now() }, cal)));
+    msg = 'Gotowe. ' + (notes.length ? notes.join('; ') + '.' : 'Wszystkie gesty dopasowane.');
+  }
+  // nagranie idzie na komputer (folder gesty_nagrania), zeby mozna bylo sprawdzic gesty na prawdziwych ruchach
+  fetch('/gest/rec', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sens: cfg && cfg.gesture_sens, aspect: GSTATE.aspect, cal: gCal(), steps: me.steps }) }).catch(() => {});
+  gtCal = null; gtStep.textContent = ''; gtCalInfo(msg);
+  gStop(); gestures(true);   // nowy silnik z nowymi progami
+}
+function gtCalInfo(msg) {
+  const c = gCal(), b = gtest.querySelector('.gt-cal'), i = gtest.querySelector('.gt-calinfo');
+  b.textContent = c ? 'Dopasuj jeszcze raz' : 'Dopasuj do mojej ręki';
+  i.innerHTML = '';
+  if (msg) { i.textContent = msg + ' '; }
+  else i.textContent = c ? 'dopasowane (skip ×' + (c.swipe || 1) + ', kółko ×' + (c.rot || 1) + ', pięść ×' + (c.fist || 1) + ') ' : 'Pokaż każdy gest po 2 razy, ok. 1 min ';
+  if (c) { const x = mk('button', '', 'Wyczyść'); x.onclick = () => { gLS('gcalib', null); gtCalInfo(); gStop(); gestures(true); }; i.appendChild(x); }
+}
+gtest.querySelector('.gt-cal').onclick = calStart;
 gtest.querySelector('.gt-close').onclick = closeGTest;
 function gtRender() {
   if (!GTEST) return;
@@ -2103,8 +2211,10 @@ function openGTest() {
   if (GTEST) return;
   GTEST = {
     last(a) { gtLast = GNAME[a] || a; gtLastT = performance.now(); gtBig.textContent = gtLast; },
-    frame(v, r, eng) {
+    frame(v, r, eng, t) {
       gtInfo = eng.dbg;
+      if (gtCal && gtCal.rec) { const L0 = r && r.landmarks && r.landmarks[0];
+        gtCal.rec.push([Math.round(t), L0 ? L0.map(p => [+p.x.toFixed(4), +p.y.toFixed(4), +(p.z || 0).toFixed(4)]) : null]); }
       const view = gtCan.parentNode;
       if (v.parentNode !== view) { view.querySelectorAll('video').forEach(x => x.remove()); view.insertBefore(v, gtCan); }   // podglad na zywo, nie klatka po klatce
       const w = v.videoWidth || 320, h = v.videoHeight || 240;
@@ -2119,12 +2229,13 @@ function openGTest() {
       }
     }
   };
-  gtest.classList.add('on'); gtButtons(); gtInfo = null;
+  gtest.classList.add('on'); gtButtons(); gtCalInfo(); gtInfo = null;
   GTEST.iv = setInterval(gtRender, 250); gtRender();
   gStop(); gestures(true);
 }
 function closeGTest() {
   if (!GTEST) return;
+  if (gtCal) { gtCal.stop = true; gtCal = null; gtStep.textContent = ''; }
   clearInterval(GTEST.iv); GTEST = null; gtest.classList.remove('on');
   if (location.hash === '#gtest') history.replaceState(null, '', '/');
   gtCan.parentNode.querySelectorAll('video').forEach(x => x.remove());
