@@ -301,13 +301,27 @@ def _gesty_pc_model(instaluj):
     try:
         opt = vision.HandLandmarkerOptions(base_options=BaseOptions(model_asset_path=str(plik)),
                                            running_mode=vision.RunningMode.VIDEO, num_hands=1,
-                                           min_hand_detection_confidence=0.5, min_hand_presence_confidence=0.5,
+                                           min_hand_detection_confidence=0.3, min_hand_presence_confidence=0.3,
                                            min_tracking_confidence=0.3)   # nizej = nie gubi rozmazanej dloni w szybkim ruchu
         _GPC["lm"] = vision.HandLandmarker.create_from_options(opt)
         _GPC.update(state="ready", msg="")
     except Exception as e:
         _GPC.update(state="error", msg=f"Model dłoni na komputerze nie ruszył: {e}"[:300])
     return _GPC["lm"]
+
+
+class _Clahe:
+    """CLAHE z OpenCV tworzony przy pierwszym uzyciu (cv2 ladujemy dopiero przy gestach)."""
+    c = None
+
+    def apply(self, img):
+        import cv2
+        if self.c is None:
+            self.c = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(4, 4))
+        return self.c.apply(img)
+
+
+_GPC_CLAHE = _Clahe()
 
 
 def gesty_pc_klatka(jpg):
@@ -326,6 +340,13 @@ def gesty_pc_klatka(jpg):
         ts = max(int(time.monotonic() * 1000), _GPC["ts"] + 1)   # czas klatek musi rosnac
         _GPC["ts"] = ts
         r = lm.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts)
+        if not r.hand_landmarks:
+            # dlon zlewa sie z tlem (sciana w kolorze skory, slabe swiatlo): druga proba z podbitym kontrastem lokalnym
+            lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
+            lab[:, :, 0] = _GPC_CLAHE.apply(lab[:, :, 0])
+            ts += 1
+            _GPC["ts"] = ts
+            r = lm.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)), ts)
     if not r.hand_landmarks:
         return None
     return [[round(p.x, 4), round(p.y, 4), round(p.z, 4)] for p in r.hand_landmarks[0]]
